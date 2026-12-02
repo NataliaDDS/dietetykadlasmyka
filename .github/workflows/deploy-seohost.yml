@@ -53,6 +53,11 @@ jobs:
           protocol: ftp
           port: 21
           local-dir: ./
+          include: |
+            dist/**
+            package.json
+            package-lock.json
+            .htaccess
           exclude: |
             **/.git*/**
             **/.github/**
