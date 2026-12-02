@@ -13,6 +13,7 @@ test('kalendarz konsultacji otwiera się jako pełnoekranowy podgląd', async ({
     await route.fulfill({ json: { id: 'test-booking', date: '2030-01-01', time: '09:00' } });
   });
 
+  
   const dialog = page.locator('.booking-dialog');
   await page.locator('.site-header [data-booking-open]').click();
   await expect(dialog).toBeVisible();
