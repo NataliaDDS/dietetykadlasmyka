@@ -13,7 +13,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
   response.headers.set('Referrer-Policy', 'no-referrer');
   response.headers.set('X-Frame-Options', 'DENY');
   response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  if (/^\/(admin|api|pobierz|zamowienie)/.test(context.url.pathname))
+  if (context.url.pathname.startsWith('/_astro/')) {
+    response.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  } else if (/^\/(admin|api|pobierz|zamowienie)/.test(context.url.pathname)) {
     response.headers.set('Cache-Control', 'no-store');
+  } else {
+    response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+  }
   return response;
 });
