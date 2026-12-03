@@ -6,7 +6,7 @@ async function check() {
   for (const pathname of ['/', '/oferta']) {
     const url = new URL(pathname, site);
     url.searchParams.set('deploy-check', String(Date.now()));
-    const response = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { 'Cache-Control': 'no-cache' } });
+    const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15000), headers: { 'Cache-Control': 'no-cache' } });
     if (!response.ok) throw new Error(`${pathname}: HTTP ${response.status}`);
     const html = await response.text();
     const assets = [...new Set([...html.matchAll(/(?:href|src)=["']([^"']+\.(?:css|js)(?:\?[^"']*)?)["']/g)].map((match) => match[1]))]

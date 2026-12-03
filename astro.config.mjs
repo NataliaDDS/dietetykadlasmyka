@@ -6,8 +6,11 @@ import sanity from '@sanity/astro';
 import { loadEnv } from 'vite';
 
 const runtimeEnv = loadEnv(process.env.NODE_ENV || 'development', process.cwd(), '');
-const sanityProjectId = runtimeEnv.PUBLIC_SANITY_PROJECT_ID || 'detached-project';
+const sanityProjectId = runtimeEnv.PUBLIC_SANITY_PROJECT_ID || runtimeEnv.SANITY_PROJECT_ID;
 const sanityDataset = runtimeEnv.PUBLIC_SANITY_DATASET || 'production';
+if (!sanityProjectId || sanityProjectId === 'detached-project') {
+  throw new Error('Missing valid PUBLIC_SANITY_PROJECT_ID. Refusing to build with a placeholder Sanity project.');
+}
 
 export default defineConfig({
   output: 'server',

@@ -19,10 +19,11 @@ jobs:
     env:
       APP_ENV: production
       DEMO_CATALOG: 'false'
-      SITE_URL: ${{ secrets.SITE_URL }}
-      PUBLIC_SANITY_PROJECT_ID: ${{ secrets.PUBLIC_SANITY_PROJECT_ID }}
-      PUBLIC_SANITY_DATASET: ${{ secrets.PUBLIC_SANITY_DATASET }}
-      PUBLIC_SANITY_API_VERSION: ${{ secrets.PUBLIC_SANITY_API_VERSION }}
+      SITE_URL: ${{ vars.SITE_URL || secrets.SITE_URL || 'https://dietetykadlasmyka.pl' }}
+      # Public identifiers, matching studio/sanity.config.ts; no API tokens here.
+      PUBLIC_SANITY_PROJECT_ID: ${{ vars.PUBLIC_SANITY_PROJECT_ID || secrets.PUBLIC_SANITY_PROJECT_ID || 'fip0o8g2' }}
+      PUBLIC_SANITY_DATASET: ${{ vars.PUBLIC_SANITY_DATASET || secrets.PUBLIC_SANITY_DATASET || 'production' }}
+      PUBLIC_SANITY_API_VERSION: '2026-11-05'
 
     steps:
       - name: Checkout
@@ -39,6 +40,9 @@ jobs:
 
       - name: Type check
         run: npm run check
+
+      - name: Verify public Sanity dataset before deployment
+        run: node scripts/verify-sanity-config.mjs
 
       - name: Build
         run: npm run build
