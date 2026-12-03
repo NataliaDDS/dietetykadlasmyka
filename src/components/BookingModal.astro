@@ -58,10 +58,13 @@ const dayNames = settings.days
 
         <aside class="booking-details">
           <div class="booking-summary-card">
-            <p class="eyebrow">Konsultacja online</p>
-            <h2>Spokojna rozmowa o Twoich potrzebach.</h2>
+            <p class="eyebrow">Wybierz rodzaj rozmowy</p>
+            <div class="booking-service-options">
+              <label><input type="radio" name="bookingService" value="consultation" checked /> <span>Konsultacja dietetyczna online<br /><small>60 minut</small></span></label>
+              <label><input type="radio" name="bookingService" value="intro" /> <span><strong>Nie masz pewności, czy współpraca ze mną jest dla Ciebie?</strong><br />Umów się na bezpłatną, 15-minutową rozmowę.<br /><small>Poznasz mój sposób pracy, opowiesz krótko o swoim celu, a ja podpowiem, jak mogę Ci pomóc.</small></span></label>
+            </div>
             <p>
-              Spotkanie trwa {settings.durationMinutes} minut. Dostępne godziny:
+              Dostępne godziny:
               {settings.start}–{settings.end}, strefa {settings.timeZone}.
             </p>
           </div>
@@ -497,6 +500,7 @@ const dayNames = settings.days
   let chosenTime: string | null = null;
   let lastTrigger: HTMLElement | null = null;
   let availabilityRequest = 0;
+  let selectedService = 'consultation';
 
   const dateKeyInZone = (date: Date) => {
     const parts = new Intl.DateTimeFormat('en-CA', {
@@ -578,7 +582,7 @@ const dayNames = settings.days
     timeFeedback.textContent = 'Sprawdzam dostępne godziny…';
     timeFeedback.setAttribute('role', 'status');
     try {
-      const response = await fetch(`/api/booking/availability?date=${encodeURIComponent(dateKey)}`);
+      const response = await fetch(`/api/booking/availability?date=${encodeURIComponent(dateKey)}&service=${selectedService}`);
       const result = (await response.json()) as { times?: unknown; error?: string };
       if (!response.ok) throw new Error(result.error || 'Nie udało się sprawdzić dostępności.');
       if (requestId !== availabilityRequest || dateKey !== chosenDateKey) return;
@@ -670,7 +674,7 @@ const dayNames = settings.days
         });
       }
       if (bookingSummary && chosenDate && bookingFeedback) {
-        bookingSummary.textContent = `${formatDate(chosenDate)} o ${chosenTime} · konsultacja online, ${bookingConfig.durationMinutes} minut`;
+        bookingSummary.textContent = `${formatDate(chosenDate)} o ${chosenTime} · ${selectedService === 'intro' ? 'bezpłatna rozmowa wstępna, 15 minut' : 'konsultacja online, 60 minut'}`;
         bookingFeedback.textContent = '';
       }
       if (timeSection) timeSection.hidden = true;
@@ -680,6 +684,15 @@ const dayNames = settings.days
     }
     const resetButton = event.target.closest('[data-booking-reset]');
     if (resetButton) resetBooking();
+  });
+
+  dialog?.querySelectorAll<HTMLInputElement>('input[name="bookingService"]').forEach((input) => {
+    input.addEventListener('change', () => {
+      selectedService = input.value;
+      chosenTime = null;
+      if (bookingForm) bookingForm.hidden = true;
+      if (chosenDateKey) void loadTimes(chosenDateKey);
+    });
   });
 
   bookingForm?.addEventListener('submit', async (event) => {
@@ -706,6 +719,7 @@ const dayNames = settings.days
           name: formData.get('name'),
           email: formData.get('email'),
           privacyAccepted: formData.get('privacyAccepted') === 'on',
+          service: selectedService,
         }),
       });
       const result = (await response.json()) as { error?: string };

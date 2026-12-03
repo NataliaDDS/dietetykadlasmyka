@@ -14,6 +14,12 @@ export type BookingSettings = {
   days: number[];
 };
 
+export const bookingServices = {
+  consultation: { label: 'Konsultacja dietetyczna online', durationMinutes: 60 },
+  intro: { label: 'Bezpłatna rozmowa wstępna', durationMinutes: 15 },
+} as const;
+export type BookingService = keyof typeof bookingServices;
+
 function parseTime(value: string) {
   const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
   if (!match) throw new Error('Invalid booking time configuration.');
@@ -142,7 +148,7 @@ function validDateKey(dateKey: string) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === dateKey;
 }
 
-function candidateSlots(dateKey: string, settings: BookingSettings) {
+function candidateSlots(dateKey: string, settings: BookingSettings, durationMinutes = settings.durationMinutes) {
   if (!validDateKey(dateKey)) return [];
   const date = new Date(`${dateKey}T00:00:00Z`);
   const day = date.getUTCDay() || 7;
@@ -161,20 +167,21 @@ function candidateSlots(dateKey: string, settings: BookingSettings) {
   const slots: Array<{ time: string; start: Date; end: Date }> = [];
   for (
     let minute = start;
-    minute + settings.durationMinutes <= end;
-    minute += settings.durationMinutes
+    minute + durationMinutes <= end;
+    minute += durationMinutes
   ) {
     const time = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
     const slotStart = zonedDateTime(dateKey, time, settings.timeZone);
-    const slotEnd = new Date(slotStart.getTime() + settings.durationMinutes * 60_000);
+    const slotEnd = new Date(slotStart.getTime() + durationMinutes * 60_000);
     if (slotStart.getTime() >= minimumStart) slots.push({ time, start: slotStart, end: slotEnd });
   }
   return slots;
 }
 
-export async function availableBookingTimes(dateKey: string) {
+export async function availableBookingTimes(dateKey: string, serviceKey: BookingService = 'consultation') {
   const settings = bookingSettings();
-  const slots = candidateSlots(dateKey, settings);
+  const service = bookingServices[serviceKey] || bookingServices.consultation;
+  const slots = candidateSlots(dateKey, settings, service.durationMinutes);
   if (!slots.length) return { date: dateKey, times: [] as string[] };
 
   const { start, end } = dateRange(dateKey, settings);
@@ -207,11 +214,13 @@ export const bookingInputSchema = z.object({
     .max(254)
     .transform((value) => value.toLowerCase()),
   privacyAccepted: z.literal(true),
+  service: z.enum(['consultation', 'intro']).default('consultation'),
 });
 
 export async function createBooking(input: z.infer<typeof bookingInputSchema>) {
   const settings = bookingSettings();
-  const slot = candidateSlots(input.date, settings).find(
+  const service = bookingServices[input.service];
+  const slot = candidateSlots(input.date, settings, service.durationMinutes).find(
     (candidate) => candidate.time === input.time,
   );
   if (!slot) throw new HttpError(400, 'Wybrany termin nie jest dostępny.');
@@ -235,12 +244,13 @@ export async function createBooking(input: z.infer<typeof bookingInputSchema>) {
       email: input.email,
       start: `${input.date}T${input.time}:00`,
       end: `${input.date}T${String(
-        Math.floor((parseTime(input.time) + settings.durationMinutes) / 60),
+        Math.floor((parseTime(input.time) + service.durationMinutes) / 60),
       ).padStart(
         2,
         '0',
-      )}:${String((parseTime(input.time) + settings.durationMinutes) % 60).padStart(2, '0')}:00`,
+      )}:${String((parseTime(input.time) + service.durationMinutes) % 60).padStart(2, '0')}:00`,
       timeZone: settings.timeZone,
+      summary: service.label,
     });
   } catch (error) {
     if (error instanceof GoogleCalendarError && error.status === 409) {

@@ -7,10 +7,10 @@ interface Props {
 }
 const { section: s } = Astro.props;
 const recipePhotos = [
-  { src: '/images/IMG_7254.png', alt: 'Zdrowa inspiracja na posiłek' },
+  { src: '/images/img2112.jpeg', alt: 'Zdrowa inspiracja na posiłek' },
   { src: '/images/IMG_7344.png', alt: 'Domowy, pełnowartościowy posiłek' },
   { src: '/images/IMG_7423.png', alt: 'Kolorowy zdrowy posiłek' },
-  { src: '/images/IMG_7495.png', alt: 'Pożywny posiłek na co dzień' },
+  { src: '/images/img54.jpeg', alt: 'Pożywny posiłek na co dzień' },
 ];
 const features = [
   [
@@ -84,12 +84,10 @@ const features = [
               'Jestem dyplomowanym dietetykiem, absolwentką Szkoły Głównej Gospodarstwa Wiejskiego w Warszawie i mamą. Prowadzę profil @dietetyka_dla_smyka, na którym pokazuję, jak budować prawidłowe nawyki żywieniowe u maluchów i nie tylko.'}
           </p>
           <p>
-            W mojej praktyce łączę wiedzę akademicką z życiowym podejściem. Wierzę, że to dieta ma
-            pasować do Ciebie i Twojego życia, a nie na odwrót.
+            Jestem dietetykiem, mamą 3-letniej dziewczynki i twórczynią profilu <strong>@dietetykadlasmyka</strong> na Instagramie. Przez 6 lat pracowałam w cateringu dietetycznym, gdzie na co dzień odpowiadałam za układanie zbilansowanych posiłków. Łączę wiedzę akademicką i aktualne wytyczne z życiowym podejściem mamy, która sama przeszła tę drogę.
           </p>
           <p>
-            Nie wierzę w sztywne schematy, restrykcje czy idealne jadłospisy z podręcznika. Tworzę
-            spersonalizowane zalecenia i daję Ci proste narzędzia do pracy nad zdrowiem na co dzień.
+            Dodatkowo z pasji tworzę autorskie chleby żytnie na zakwasie o prostym składzie, odpowiednie dla maluchów już od początku rozszerzania diety — wypiekane w zapleczu naszego rodzinnego cateringu dietetycznego, które możesz zamówić bezpośrednio tutaj.
           </p>
           <p>
             Elastyczność to klucz do sukcesu: to zmiana ma pasować do Ciebie i Twojego życia, a nie
@@ -98,8 +96,9 @@ const features = [
         </div>
         <div class="flex flex-wrap gap-5 mt-8">
           <a class="text-link" href="/o-nas">
-            Dowiedz się więcej <span>↗</span>
+            Zobacz chleby <span>↗</span>
           </a>
+          <a class="text-link" href="/produkty">Zamów chleb <span>↗</span></a>
           <a
             class="text-link"
             href="https://www.instagram.com/dietetyka_dla_smyka/"
@@ -146,8 +145,8 @@ const features = [
           </div>
           <div class="category-offer">
             <div>
-              <strong>Konsultacja z jadłospisem</strong>
-              <small>Jadłospis na 7 dni</small>
+              <strong>Dostęp do aplikacji z przepisami</strong>
+              <small>Przepisy na 7 dni</small>
             </div>
             <b>469 zł</b>
           </div>
@@ -159,7 +158,7 @@ const features = [
             <ul>
               <li>2 × videokonsultacja</li>
               <li>Kontakt i wsparcie pomiędzy spotkaniami</li>
-              <li>Jadłospis na 14 dni</li>
+              <li>Dostęp do paczki z przepisami na 14 dni</li>
             </ul>
           </div>
         </div>
@@ -185,6 +184,14 @@ const features = [
             </div>
             <b>200 zł</b>
           </div>
+          <div class="category-offer">
+            <div>
+              <strong>Paczka przepisów na 7 dni</strong>
+              <small>Dostęp do aplikacji z przepisami</small>
+            </div>
+            <b>379 zł</b>
+          </div>
+          <a class="text-link" href="/ebooki">Rozszerzanie diety BEZ STRESU (ebook) <span>↗</span></a>
         </div>
         <button type="button" class="text-link category-cta" data-booking-open>
           Umów konsultację <span>→</span>
@@ -195,6 +202,7 @@ const features = [
         <div class="category-card-heading">
           <p class="eyebrow">Oferta dla dorosłych</p>
           <h3>Dietoterapia osób dorosłych</h3>
+          <p class="category-description">Dietoterapia w zaburzeniach zdrowotnych, redukcja masy ciała, nauka komponowania zbilansowanych posiłków, elastyczne podejście do diety.</p>
         </div>
         <div class="category-offers">
           <div class="category-offer">
@@ -207,7 +215,7 @@ const features = [
           <div class="category-offer">
             <div>
               <strong>Konsultacja z jadłospisem</strong>
-              <small>Jadłospis na 7 dni</small>
+              <small>Dostęp do aplikacji z przepisami na 7 dni</small>
             </div>
             <b>449 zł</b>
           </div>
@@ -219,7 +227,7 @@ const features = [
             <ul>
               <li>2 × videokonsultacja</li>
               <li>Kontakt i wsparcie pomiędzy spotkaniami</li>
-              <li>Jadłospis na 14 dni</li>
+              <li>Dostęp do paczki z przepisami na 14 dni</li>
             </ul>
           </div>
         </div>
@@ -329,12 +337,12 @@ const features = [
 {s.key === 'testimonials' && (
   <section class="section bg-beige">
     <div class="container testimonials">
-      <p class="eyebrow">{s.subtitle || 'Przepisy'}</p>
+      <p class="eyebrow">Materiały edukacyjne</p>
       <h2 data-reveal>
-        Materiały edukacyjne <span class="txt-accent">| paczki przepisów</span>
+        Materiały edukacyjne
       </h2>
       <p class="intro muted photo-carousel-description">
-        Każdego dnia na moim Instagramie znajdziesz nowe przepisy, porady dietetyczne oraz wsparcie
+        Każdego dnia na moim Instagramie znajdziesz porady dietetyczne oraz wsparcie
         dla rodziców.
       </p>
       <div class="photo-carousel-layout">
@@ -416,8 +424,7 @@ const features = [
       <div class="newsletter-copy" data-reveal>
         <p class="eyebrow">{s.subtitle || 'Newsletter'}</p>
         <h2 id="newsletter-title">
-          Zapisz się na inspiracje <br />
-          <span class="txt-accent">do zdrowego życia.</span>
+          Darmowa porcja wiedzy o zdrowiu i jedzeniu bez zbędnych restrykcji — prosto na Twoją skrzynkę
         </h2>
         <p class="newsletter-intro">
           {s.body ||
@@ -782,8 +789,9 @@ const features = [
     border-radius: 19px;
   }
   .phone-time {
-    margin-left: 8px;
-    font-size: 8px;
+    margin: 0;
+    text-align: center;
+    font-size: clamp(22px, 4vw, 42px);
     font-weight: 700;
   }
   .consultation-reminder {

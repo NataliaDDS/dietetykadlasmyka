@@ -51,6 +51,7 @@ import {
   availableBookingTimes,
   bookingDateSchema,
   bookingInputSchema,
+  bookingServices,
   createBooking,
   limitBookingRequests,
 } from '../../lib/server/bookings';
@@ -135,7 +136,9 @@ const handle: APIRoute = async (ctx) => {
       if (path === 'booking/availability') {
         limitBookingRequests(`availability:${ip}`, 120, 3600);
         const date = bookingDateSchema.parse(url.searchParams.get('date'));
-        return json(await availableBookingTimes(date));
+        const service = url.searchParams.get('service') || 'consultation';
+        if (!(service in bookingServices)) throw new HttpError(400, 'Nieprawidłowy rodzaj rozmowy.');
+        return json(await availableBookingTimes(date, service as keyof typeof bookingServices));
       }
       if (path === 'newsletter/confirm' || path === 'newsletter/unsubscribe') {
         const raw = z

@@ -149,13 +149,14 @@ export async function createGoogleEvent(input: {
   start: string;
   end: string;
   timeZone: string;
+  summary?: string;
 }) {
   const { calendarId } = config();
   await request(`calendars/${encodeURIComponent(calendarId)}/events`, {
     method: 'POST',
     body: JSON.stringify({
       id: input.id,
-      summary: `Konsultacja online — ${input.name}`,
+      summary: `${input.summary || 'Konsultacja online'} — ${input.name}`,
       description: `Rezerwacja konsultacji online.\nKontakt: ${input.email}`,
       start: { dateTime: input.start, timeZone: input.timeZone },
       end: { dateTime: input.end, timeZone: input.timeZone },
