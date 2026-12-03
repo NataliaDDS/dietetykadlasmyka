@@ -153,6 +153,7 @@ describe('rezerwacje konsultacji', () => {
       name: 'Anna',
       email: 'anna@example.test',
       privacyAccepted: true,
+      service: 'consultation',
     });
   });
 

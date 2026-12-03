@@ -9,12 +9,12 @@ import matter from 'gray-matter';
 const root = resolve(import.meta.dirname, '..');
 const articlesDir = join(root, 'src', 'content', 'artykuly');
 const productsDir = join(root, 'src', 'content', 'produkty');
-const projectId = process.env.SANITY_PROJECT_ID || process.env.PUBLIC_SANITY_PROJECT_ID || 'fip0o8g2';
+const projectId = process.env.SANITY_PROJECT_ID || process.env.PUBLIC_SANITY_PROJECT_ID;
 const dataset = process.env.SANITY_DATASET || process.env.PUBLIC_SANITY_DATASET || 'production';
 const apiVersion = process.env.PUBLIC_SANITY_API_VERSION || '2026-11-05';
 const token = process.env.SANITY_WRITE_TOKEN;
 
-if (!token) throw new Error('Brak SANITY_WRITE_TOKEN. Dodaj sekret w GitHub Actions.');
+if (!projectId || !token) throw new Error('Sanity jest odłączone. Ustaw SANITY_PROJECT_ID i SANITY_WRITE_TOKEN po podłączeniu nowego konta.');
 
 const client = createClient({ projectId, dataset, apiVersion, token, useCdn: false });
 const allowedStyles = new Set(['normal', 'h2', 'h3']);

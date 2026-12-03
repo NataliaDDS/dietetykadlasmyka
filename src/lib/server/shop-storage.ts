@@ -12,7 +12,7 @@ export function ordersClient(): SanityClient {
   if (dataset === env('SANITY_DATASET', 'production'))
     throw new HttpError(503, 'Zamówienia wymagają osobnego, prywatnego zbioru Sanity.');
   return createClient({
-    projectId: env('SANITY_PROJECT_ID', 'fip0o8g2'),
+    projectId: env('SANITY_PROJECT_ID'),
     dataset,
     apiVersion: '2026-11-05',
     token,

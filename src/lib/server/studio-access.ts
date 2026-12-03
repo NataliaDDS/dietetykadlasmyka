@@ -4,7 +4,7 @@ import { HttpError } from './security';
 // Only this API accepts requests from Studio. Storefront cookie authentication
 // and its same-origin policy remain separate.
 export function studioOrigin(request: Request) {
-  const allowed = env('SANITY_STUDIO_ORIGINS', 'https://dietetyka-dla-smyka.sanity.studio')
+  const allowed = env('SANITY_STUDIO_ORIGINS', '')
     .split(',')
     .map((value) => value.trim())
     .filter(Boolean);
@@ -25,7 +25,7 @@ export function studioToken(request: Request) {
 export async function studioAdmin(request: Request) {
   const token = studioToken(request);
   if (!token) throw new HttpError(401, 'Brak aktywnej sesji Sanity.');
-  const projectId = env('SANITY_PROJECT_ID', 'fip0o8g2');
+  const projectId = env('SANITY_PROJECT_ID');
   if (!/^[a-z0-9]+$/.test(projectId)) throw new HttpError(503, 'Niepoprawna konfiguracja Sanity.');
   let response: Response;
   try {
