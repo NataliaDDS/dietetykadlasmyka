@@ -19,6 +19,6 @@ const featured = home.featuredProducts?.length
       Wybierz konsultację, pakiet lub materiały, które pomogą Ci spokojnie zadbać o zdrowie i codzienne jedzenie.
     </p>
   </section>
-  <HomeSection section={{ key: 'categories' }} products={featured} home={home} />
+  <HomeSection section={{ key: 'categories' }} products={featured} home={home} hideCategoriesIntro />
   <HomeSection section={{ key: 'products' }} products={featured} home={home} />
 </Layout>

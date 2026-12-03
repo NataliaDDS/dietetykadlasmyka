@@ -31,6 +31,13 @@
   --color-accent-inverse: #f2e3de;
   --color-booking-background: #4a3030;
 }
+:root[data-theme='coral'] .btn-dark {
+  background: var(--color-action);
+  color: var(--color-on-action);
+}
+:root[data-theme='coral'] .btn-dark:hover {
+  background: var(--color-action-hover);
+}
 :root:is([data-theme='maroon'], [data-theme='coral']) {
   --color-rose: var(--color-action);
   --color-eyebrow: var(--color-action);

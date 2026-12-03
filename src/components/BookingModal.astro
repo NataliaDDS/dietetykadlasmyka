@@ -235,6 +235,49 @@ const dayNames = settings.days
   .booking-summary-card .eyebrow {
     margin-bottom: 12px;
   }
+  .booking-service-options {
+    display: grid;
+    gap: 10px;
+  }
+  .booking-service-options label {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 12px;
+    align-items: start;
+    padding: 14px;
+    border: 1px solid var(--color-booking-border);
+    border-radius: 12px;
+    background: var(--color-booking-field);
+    cursor: pointer;
+    line-height: 1.45;
+    transition: border-color 160ms ease, background 160ms ease;
+  }
+  .booking-service-options label:hover,
+  .booking-service-options label:has(input:checked) {
+    border-color: var(--color-booking-accent);
+    background: var(--color-booking-selected);
+  }
+  .booking-service-options input {
+    width: 18px;
+    height: 18px;
+    margin: 2px 0 0;
+    accent-color: var(--color-booking-accent);
+  }
+  .booking-service-options label span {
+    display: block;
+    color: var(--color-booking-muted);
+    font-size: 13px;
+  }
+  .booking-service-options label strong {
+    color: var(--color-booking-text);
+    font-size: 14px;
+  }
+  .booking-service-options label small {
+    display: inline-block;
+    margin-top: 5px;
+    color: var(--color-booking-muted);
+    font-size: 12px;
+  }
   .booking-summary-card h2 {
     max-width: 460px;
     font-size: clamp(2rem, 3.2vw, 3rem);

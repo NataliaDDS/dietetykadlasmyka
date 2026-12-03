@@ -4,8 +4,9 @@ interface Props {
   section: Section;
   products: Product[];
   home: HomeContent;
+  hideCategoriesIntro?: boolean;
 }
-const { section: s } = Astro.props;
+const { section: s, hideCategoriesIntro = false } = Astro.props;
 const recipePhotos = [
   { src: '/images/img2112.jpeg', alt: 'Zdrowa inspiracja na posiłek' },
   { src: '/images/IMG_7344.png', alt: 'Domowy, pełnowartościowy posiłek' },
@@ -114,7 +115,7 @@ const features = [
 )}
 {s.key === 'categories' && (
   <section class="section container" id="oferta">
-    <div class="section-heading" data-reveal>
+    {!hideCategoriesIntro && <div class="section-heading" data-reveal>
       <div>
         <p class="eyebrow">{s.subtitle || 'W czym pomagam'}</p>
         <h2>
@@ -124,7 +125,7 @@ const features = [
           Każdy plan powstaje z myślą o Tobie — Twoim rytmie, celach i codzienności.
         </p>
       </div>
-    </div>
+    </div>}
     <div class="category-grid">
       <article class="card category-card dark-card" data-reveal>
         <div class="category-card-heading">

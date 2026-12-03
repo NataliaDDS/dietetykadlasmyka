@@ -50,12 +50,14 @@ const org = {
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={new URL(image, siteUrl()).href} />
-    <meta name="theme-color" content="#f7f3ee" />
+    <meta name="theme-color" content="#fff7f5" />
     <script is:inline>
+      document.documentElement.dataset.theme = 'coral';
       try {
         const theme = localStorage.getItem('site-theme');
-        if (['warm', 'maroon', 'coral'].includes(theme))
-          document.documentElement.dataset.theme = theme;
+        document.documentElement.dataset.theme = ['warm', 'maroon', 'coral'].includes(theme)
+          ? theme
+          : 'coral';
       } catch {}
     </script>
     <script is:inline define:vars={{ gtmId }}>

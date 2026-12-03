@@ -40,9 +40,9 @@ const themes = [
     warm: '#f7f3ee', maroon: '#f8f5f5', coral: '#fff7f5',
   };
   function updateSelection() {
-    const theme = document.documentElement.dataset.theme || 'warm';
+    const theme = document.documentElement.dataset.theme || 'coral';
     choices?.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme)));
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors[theme] || colors.warm);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors[theme] || colors.coral);
   }
   function closePanel() {
     if (panel) panel.hidden = true;
@@ -54,7 +54,7 @@ const themes = [
     toggle.setAttribute('aria-expanded', String(!panel.hidden));
   });
   choices?.forEach((button) => button.addEventListener('click', () => {
-    const theme = button.dataset.themeChoice || 'warm';
+    const theme = button.dataset.themeChoice || 'coral';
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem('site-theme', theme); } catch {}
     updateSelection();
