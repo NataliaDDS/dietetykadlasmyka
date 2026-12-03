@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: seohost-production
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-and-deploy:
@@ -43,6 +43,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Prepare deployment bundle
+        run: node scripts/prepare-seohost-deploy.mjs
+
       - name: Deploy files over FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -52,23 +55,21 @@ jobs:
           server-dir: ${{ secrets.FTP_SERVER_DIR }}
           protocol: ftp
           port: 21
-          local-dir: ./
-          include: |
-            dist/**
-            package.json
-            package-lock.json
-            .htaccess
-          exclude: |
-            **/.git*/**
-            **/.github/**
-            **/node_modules/**
-            **/.astro/**
-            **/.netlify/**
-            **/.work/**
-            **/coverage/**
-            **/playwright-report/**
-            **/test-results/**
-            **/.env
-            **/.env.*
-            !**/.env.example
-            **/*.log
+          local-dir: ./.work/seohost-release/
+          # Separate tracking avoids deleting files managed by the old workflow.
+          state-name: .ftp-runtime-state.json
+
+      - name: Signal application restart after upload
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ${{ secrets.FTP_SERVER_DIR }}
+          protocol: ftp
+          port: 21
+          local-dir: ./.work/seohost-restart/
+          state-name: .ftp-restart-state.json
+
+      - name: Verify production styles and scripts
+        run: node scripts/verify-deployment.mjs
