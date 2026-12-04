@@ -5,6 +5,7 @@ import ProductCard from '../../components/ProductCard.astro';
 import { products } from '../../lib/catalog';
 import { money } from '../../lib/types';
 import { siteUrl } from '../../lib/server/env';
+import { externalProductUrl } from '../../lib/external-products';
 const catalog = await products();
 const p = catalog.find((item) => item.slug === Astro.params.slug);
 if (!p) return Astro.redirect('/404');
@@ -15,6 +16,7 @@ const relatedProducts = catalog
     Number(Boolean(p.category) && a.category === p.category),
   )
   .slice(0, 4);
+const externalUrl = p.productType === 'physical' ? externalProductUrl(p.slug) : undefined;
 const schema = {
   '@context': 'https://schema.org',
   '@type': 'Product',
@@ -85,9 +87,15 @@ const crumbs = {
             ? 'Bez dostawy fizycznej. Link po potwierdzeniu płatności.'
             : 'Koszt dostawy obliczymy w koszyku.'}
         </p>
-        <button class="btn mt-8" data-add={p._id} disabled={p.stock === 0}>
-          Dodaj do koszyka <span>+</span>
-        </button>
+        {externalUrl ? (
+          <a class="btn mt-8" href={externalUrl} target="_blank" rel="noopener noreferrer">
+            Kup na edietella.pl <span>↗</span>
+          </a>
+        ) : (
+          <button class="btn mt-8" data-add={p._id} disabled={p.stock === 0}>
+            Dodaj do koszyka <span>+</span>
+          </button>
+        )}
         <p class="text-xs muted mt-8">SKU: {p.sku}</p>
       </div>
     </div>

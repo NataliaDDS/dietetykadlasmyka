@@ -8,6 +8,7 @@ import img7344 from '../assets/product-images/IMG_7344.webp';
 import img7423 from '../assets/product-images/IMG_7423.webp';
 import img7495 from '../assets/product-images/IMG_7495.webp';
 import img8219 from '../assets/product-images/IMG_8219.webp';
+import { externalProductUrl } from '../lib/external-products';
 interface Props {
   product: Product;
 }
@@ -21,6 +22,7 @@ const demoImages: Record<string, ImageMetadata> = {
   '/images/IMG_8219.png': img8219,
 };
 const demoImage = p.demo ? demoImages[p.image] : undefined;
+const externalUrl = p.productType === 'physical' ? externalProductUrl(p.slug) : undefined;
 ---
 
 <article class="product-card" data-reveal>
@@ -66,14 +68,15 @@ const demoImage = p.demo ? demoImages[p.image] : undefined;
     <span class="price">{money(p.price)}</span>
   </div>
   <p class="muted text-sm mt-6 mb-5">{p.shortDescription}</p>
-  <button
-    type="button"
-    class="text-link mt-6"
-    data-add={p._id}
-    disabled={!p.active || p.stock === 0}
-  >
-    {p.stock === 0 ? 'Niedostępny' : 'Dodaj do koszyka'} <span aria-hidden="true">+</span>
-  </button>
+  {externalUrl ? (
+    <a class="text-link mt-6" href={externalUrl} target="_blank" rel="noopener noreferrer">
+      Kup na edietella.pl <span aria-hidden="true">↗</span>
+    </a>
+  ) : (
+    <button type="button" class="text-link mt-6" data-add={p._id} disabled={!p.active || p.stock === 0}>
+      {p.stock === 0 ? 'Niedostępny' : 'Dodaj do koszyka'} <span aria-hidden="true">+</span>
+    </button>
+  )}
 </article>
 <style>
   .product-image {
