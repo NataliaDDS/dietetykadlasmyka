@@ -25,9 +25,12 @@ export async function homepage(): Promise<HomeContent> {
   );
 }
 export async function settings(): Promise<SiteSettings> {
-  if (isDemo()) return {};
+  if (isDemo()) return { phone: '+48 664 051 357' };
   return (
-    (await getSanityClient().fetch('*[_type=="siteSettings"][0]{...,"logo":logo.asset->url}')) || {}
+    {
+      ...((await getSanityClient().fetch('*[_type=="siteSettings"][0]{...,"logo":logo.asset->url}')) || {}),
+      phone: '+48 664 051 357',
+    }
   );
 }
 export async function posts(): Promise<Post[]> {
