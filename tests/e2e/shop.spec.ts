@@ -296,7 +296,7 @@ test('menu pokazuje koszyk i liczbę produktów', async ({ page }) => {
   });
   await page.goto('/');
   const logo = page.locator('.brand img');
-  await expect(logo).toHaveAttribute('src', '/images/logo.png');
+  await expect(logo).toHaveAttribute('src', '/images/logo2.png');
   await expect
     .poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBeGreaterThan(0);
