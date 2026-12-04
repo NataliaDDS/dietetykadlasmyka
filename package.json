@@ -26,6 +26,7 @@
     "sanity:seed": "tsx scripts/sanity-seed.ts",
     "sanity:sync:markdown": "node scripts/sync-markdown-to-sanity.mjs",
     "admin:create": "tsx scripts/admin-create.ts",
+    "calendar:connect": "tsx scripts/google-calendar-connect.ts",
     "worker": "tsx scripts/worker.ts",
     "worker:start": "node --env-file-if-exists=.env dist/jobs/worker.mjs",
     "lint": "eslint .",

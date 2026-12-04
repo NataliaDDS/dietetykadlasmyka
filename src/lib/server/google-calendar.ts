@@ -5,6 +5,7 @@ type GoogleConfig = {
   email: string;
   privateKey: string;
   calendarId: string;
+  oauth?: { clientId: string; clientSecret: string; refreshToken: string };
 };
 
 type BusyInterval = {
@@ -23,10 +24,27 @@ export class GoogleCalendarError extends Error {
 
 let tokenCache: { key: string; value: string; expiresAt: number } | undefined;
 
-function config(): GoogleConfig {
+async function config(): Promise<GoogleConfig> {
   const email = env('GOOGLE_SERVICE_ACCOUNT_EMAIL');
   const privateKey = env('GOOGLE_PRIVATE_KEY').replace(/\\n/g, '\n');
   const calendarId = env('GOOGLE_CALENDAR_ID');
+  const clientId = env('GOOGLE_OAUTH_CLIENT_ID');
+  const clientSecret = env('GOOGLE_OAUTH_CLIENT_SECRET');
+  const refreshToken =
+    env('GOOGLE_OAUTH_STORAGE') === 'sanity'
+      ? await (await import('./google-oauth')).storedRefreshToken()
+      : env('GOOGLE_OAUTH_REFRESH_TOKEN');
+  if (clientId || clientSecret || refreshToken) {
+    if (!clientId || !clientSecret || !refreshToken || !calendarId) {
+      throw new Error('Google Calendar OAuth configuration is incomplete.');
+    }
+    return {
+      email: '',
+      privateKey: '',
+      calendarId,
+      oauth: { clientId, clientSecret, refreshToken },
+    };
+  }
   if (!email || !privateKey || !calendarId) {
     throw new Error('Google Calendar is not configured.');
   }
@@ -38,33 +56,44 @@ function base64Url(value: string | Buffer) {
 }
 
 async function accessToken(settings: GoogleConfig) {
-  const cacheKey = `${settings.email}:${settings.privateKey}`;
+  const cacheKey = JSON.stringify(settings.oauth || [settings.email, settings.privateKey]);
   if (tokenCache?.key === cacheKey && tokenCache.expiresAt > Date.now() + 60_000) {
     return tokenCache.value;
   }
 
-  const now = Math.floor(Date.now() / 1000);
-  const unsigned = [
-    base64Url(JSON.stringify({ alg: 'RS256', typ: 'JWT' })),
-    base64Url(
-      JSON.stringify({
-        iss: settings.email,
-        scope:
-          'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.freebusy',
-        aud: 'https://oauth2.googleapis.com/token',
-        iat: now,
-        exp: now + 3600,
-      }),
-    ),
-  ].join('.');
-  const signature = createSign('RSA-SHA256').update(unsigned).sign(settings.privateKey);
+  let tokenBody: URLSearchParams;
+  if (settings.oauth) {
+    tokenBody = new URLSearchParams({
+      grant_type: 'refresh_token',
+      client_id: settings.oauth.clientId,
+      client_secret: settings.oauth.clientSecret,
+      refresh_token: settings.oauth.refreshToken,
+    });
+  } else {
+    const now = Math.floor(Date.now() / 1000);
+    const unsigned = [
+      base64Url(JSON.stringify({ alg: 'RS256', typ: 'JWT' })),
+      base64Url(
+        JSON.stringify({
+          iss: settings.email,
+          scope:
+            'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.freebusy',
+          aud: 'https://oauth2.googleapis.com/token',
+          iat: now,
+          exp: now + 3600,
+        }),
+      ),
+    ].join('.');
+    const signature = createSign('RSA-SHA256').update(unsigned).sign(settings.privateKey);
+    tokenBody = new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion: `${unsigned}.${base64Url(signature)}`,
+    });
+  }
   const response = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      assertion: `${unsigned}.${base64Url(signature)}`,
-    }),
+    body: tokenBody,
     signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) {
@@ -81,7 +110,10 @@ async function accessToken(settings: GoogleConfig) {
     !('access_token' in body) ||
     typeof body.access_token !== 'string' ||
     !('expires_in' in body) ||
-    typeof body.expires_in !== 'number'
+    typeof body.expires_in !== 'number' ||
+    !body.access_token ||
+    !Number.isFinite(body.expires_in) ||
+    body.expires_in <= 0
   ) {
     throw new Error('Google returned an invalid access token response.');
   }
@@ -94,7 +126,7 @@ async function accessToken(settings: GoogleConfig) {
 }
 
 async function request(path: string, init: RequestInit = {}) {
-  const settings = config();
+  const settings = await config();
   const response = await fetch(`https://www.googleapis.com/calendar/v3/${path}`, {
     ...init,
     headers: {
@@ -114,7 +146,7 @@ async function request(path: string, init: RequestInit = {}) {
 }
 
 export async function getGoogleBusy(start: Date, end: Date): Promise<BusyInterval[]> {
-  const { calendarId } = config();
+  const { calendarId } = await config();
   const body = (await request('freeBusy', {
     method: 'POST',
     body: JSON.stringify({
@@ -151,7 +183,7 @@ export async function createGoogleEvent(input: {
   timeZone: string;
   summary?: string;
 }) {
-  const { calendarId } = config();
+  const { calendarId } = await config();
   await request(`calendars/${encodeURIComponent(calendarId)}/events`, {
     method: 'POST',
     body: JSON.stringify({
@@ -165,12 +197,13 @@ export async function createGoogleEvent(input: {
 }
 
 export async function deleteGoogleEvent(id: string) {
-  const { calendarId } = config();
+  const settings = await config();
+  const { calendarId } = settings;
   const response = await fetch(
     `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(id)}`,
     {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${await accessToken(config())}` },
+      headers: { Authorization: `Bearer ${await accessToken(settings)}` },
       signal: AbortSignal.timeout(15_000),
     },
   );
