@@ -10,7 +10,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   const response = await next();
   response.headers.set('X-Content-Type-Options', 'nosniff');
-  response.headers.set('Referrer-Policy', 'no-referrer');
+  // Keep the setup form's same-origin POST verifiable. The OAuth callback
+  // continues to suppress referrers so its authorization code cannot leak.
+  response.headers.set(
+    'Referrer-Policy',
+    context.url.pathname === '/api/google-calendar/connect' ? 'same-origin' : 'no-referrer',
+  );
   response.headers.set('X-Frame-Options', 'DENY');
   response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   if (context.url.pathname.startsWith('/_astro/')) {

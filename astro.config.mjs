@@ -16,6 +16,11 @@ export default defineConfig({
   output: 'server',
   adapter: process.env.NETLIFY ? netlify() : node({ mode: 'standalone' }),
   site: process.env.SITE_URL || 'http://localhost:4321',
+  security: {
+    checkOrigin: true,
+    // Trust only this site's host forwarded by the HTTPS hosting proxy.
+    allowedDomains: [{ hostname: 'dietetykadlasmyka.pl' }, { hostname: 'www.dietetykadlasmyka.pl' }],
+  },
   integrations: [
     sanity({
       projectId: sanityProjectId,

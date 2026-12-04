@@ -18,7 +18,8 @@ export function setupPage(message = '', status = 200) {
         'Cache-Control': 'no-store',
         'Content-Security-Policy':
           "default-src 'none'; form-action 'self' https://accounts.google.com; frame-ancestors 'none'; base-uri 'none'",
-        'Referrer-Policy': 'no-referrer',
+        // Native form POSTs send Origin: null under no-referrer.
+        'Referrer-Policy': 'same-origin',
         'X-Robots-Tag': 'noindex, nofollow',
       },
     },
