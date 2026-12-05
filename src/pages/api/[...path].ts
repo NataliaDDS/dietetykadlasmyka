@@ -55,6 +55,7 @@ import {
   createBooking,
   limitBookingRequests,
 } from '../../lib/server/bookings';
+import { subscribeNewsletter } from '../../lib/server/mailerlite';
 const handle: APIRoute = async (ctx) => {
   const { request, params, cookies, url } = ctx;
   const fromStudio = params.path?.startsWith('studio/') === true;
@@ -137,7 +138,8 @@ const handle: APIRoute = async (ctx) => {
         limitBookingRequests(`availability:${ip}`, 120, 3600);
         const date = bookingDateSchema.parse(url.searchParams.get('date'));
         const service = url.searchParams.get('service') || 'consultation';
-        if (!(service in bookingServices)) throw new HttpError(400, 'Nieprawidłowy rodzaj rozmowy.');
+        if (!(service in bookingServices))
+          throw new HttpError(400, 'Nieprawidłowy rodzaj rozmowy.');
         return json(await availableBookingTimes(date, service as keyof typeof bookingServices));
       }
       if (path === 'newsletter/confirm' || path === 'newsletter/unsubscribe') {
@@ -223,43 +225,7 @@ const handle: APIRoute = async (ctx) => {
         })
         .parse(body);
       await limited(`newsletter:${ip}`, 5, 3600);
-      const confirm = token(),
-        unsubscribe = token();
-      await db().transaction(async (tx) => {
-        const [previous] = await tx
-          .select()
-          .from(t.newsletter)
-          .where(eq(t.newsletter.email, input.email));
-        if (previous?.status === 'active') return;
-        await tx
-          .insert(t.newsletter)
-          .values({
-            name: input.name,
-            email: input.email,
-            confirmHash: hash(confirm),
-            unsubscribeHash: hash(unsubscribe),
-          })
-          .onConflictDoUpdate({
-            target: t.newsletter.email,
-            set: {
-              name: input.name,
-              status: 'pending',
-              confirmHash: hash(confirm),
-              unsubscribeHash: hash(unsubscribe),
-            },
-          });
-        await enqueue(
-          tx,
-          `newsletter:${randomUUID()}`,
-          input.email,
-          'Potwierdź zapis do newslettera Dietetyki dla Smyka',
-          `<p>Cześć ${escapeHtml(input.name)}!</p><p><a href="${siteUrl()}/api/newsletter/confirm?token=${confirm}">Potwierdzam zapis</a></p><p><a href="${siteUrl()}/api/newsletter/unsubscribe?token=${unsubscribe}">Rezygnuję z zapisu</a></p>`,
-        );
-      });
-      return json({
-        message:
-          'Sprawdź skrzynkę i potwierdź zapis. Jeśli masz już aktywną subskrypcję, nic się nie zmieni.',
-      });
+      return json(await subscribeNewsletter(input));
     }
     if (path === 'booking') {
       limitBookingRequests(`submit:${ip}`, 5, 3600);
