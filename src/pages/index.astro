@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { homepageDefaults } from '../data/homepage-defaults';
 import HomeSection from '../components/HomeSection.astro';
 import { homepage, products } from '../lib/catalog';
 const [home, catalog] = await Promise.all([homepage(), products()]);
@@ -29,14 +30,14 @@ const featured = home.featuredProducts?.length
         Dietetyk, mama
       </p>
       <h1 data-reveal>
-        Pomagam <br />zaprzyjaźnić się
+        <span class="hero-title-lines">{home.heroTitle ?? homepageDefaults.heroTitle}</span>
         <br />
-        <span class="color-accent txt-accent">z jedzeniem</span>
+        <span class="color-accent txt-accent">
+          {home.heroAccent ?? homepageDefaults.heroAccent}
+        </span>
       </h1>
       <p class="hero-description" data-reveal>
-        Wspieram dorosłych, dzieci i rodziców oraz kobiety w ciąży. Łączę wiedzę akademicką z
-        życiowym podejściem, tworząc zalecenia dopasowane do Twoich potrzeb. Bo zdrowa dieta to nie
-        perfekcja, a równowaga, która pasuje do Ciebie.
+        {home.heroDescription ?? homepageDefaults.heroDescription}
       </p>
       <div class="flex flex-wrap gap-3 mt-8" data-reveal>
         {(home.primaryHref || '/kontakt').startsWith('/kontakt') ? (
@@ -57,7 +58,7 @@ const featured = home.featuredProducts?.length
       <div class="hero-circle" data-parallax></div>
       <img
         class="hero-photo"
-        src="/images/o-mnie/DSC7981.jpg"
+        src={home.heroImage || '/images/o-mnie/DSC7981.jpg'}
         alt="Natalia, dietetyczka"
         width="1400"
         height="2000"
@@ -82,6 +83,9 @@ const featured = home.featuredProducts?.length
   ))}
 </Layout>
 <style>
+  .hero-title-lines {
+    white-space: pre-line;
+  }
   .hero {
     display: grid;
     grid-template-columns: 1.03fr 1fr;

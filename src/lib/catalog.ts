@@ -19,19 +19,19 @@ export async function product(slug: string) {
 export async function homepage(): Promise<HomeContent> {
   if (isDemo()) return {};
   return (
-    (await getSanityClient().fetch(
-      `*[_type=="homepage"][0]{...,"heroImage":heroImage.asset->url+"?auto=format&w=1200",sections[]{...,"image":image.asset->url+"?auto=format&w=1000"},featuredProducts[]->{${projection}}}`,
+    (await getSanityClient(true).fetch(
+      `*[_type=="homepage"] | order((_id == "homepage") desc)[0]{...,"heroImage":heroImage.asset->url+"?auto=format&w=1200",sections[]{...,"image":image.asset->url+"?auto=format&w=1000"},featuredProducts[]->{${projection}}}`,
     )) || {}
   );
 }
 export async function settings(): Promise<SiteSettings> {
   if (isDemo()) return { phone: '+48 664 051 357' };
-  return (
-    {
-      ...((await getSanityClient().fetch('*[_type=="siteSettings"][0]{...,"logo":logo.asset->url}')) || {}),
-      phone: '+48 664 051 357',
-    }
-  );
+  return {
+    ...((await getSanityClient().fetch(
+      '*[_type=="siteSettings"][0]{...,"logo":logo.asset->url}',
+    )) || {}),
+    phone: '+48 664 051 357',
+  };
 }
 export async function posts(): Promise<Post[]> {
   if (isDemo()) return demoPosts;
@@ -58,7 +58,10 @@ export async function contentPage(
         ...block,
         children: block.children?.map((child) => ({
           ...child,
-          text: child.text.replaceAll('kontakt@dietetykadlasmyka.pl', 'dietetykadlasmyka@gmail.com'),
+          text: child.text.replaceAll(
+            'kontakt@dietetykadlasmyka.pl',
+            'dietetykadlasmyka@gmail.com',
+          ),
         })),
       })),
     };

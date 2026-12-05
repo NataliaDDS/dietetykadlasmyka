@@ -24,6 +24,8 @@ export interface Product {
 }
 export interface Section {
   key: string;
+  breadHref?: string;
+  instagramHref?: string;
   title?: string;
   subtitle?: string;
   body?: string;

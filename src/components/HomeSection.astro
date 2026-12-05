@@ -1,5 +1,7 @@
 ---
 import type { Section, Product, HomeContent } from '../lib/types';
+import { externalProductUrl } from '../lib/external-products';
+import { homepageDefaults } from '../data/homepage-defaults';
 interface Props {
   section: Section;
   products: Product[];
@@ -7,6 +9,7 @@ interface Props {
   hideCategoriesIntro?: boolean;
 }
 const { section: s, hideCategoriesIntro = false } = Astro.props;
+const defaultAbout = homepageDefaults.sections.find((section) => section.key === 'about')!;
 const recipePhotos = [
   { src: '/images/img2112.jpeg', alt: 'Zdrowa inspiracja na posiłek' },
   { src: '/images/IMG_7344.png', alt: 'Domowy, pełnowartościowy posiłek' },
@@ -38,15 +41,25 @@ const features = [
     <div data-reveal>
       <p class="eyebrow">{s.subtitle || 'Moja filozofia'}</p>
       <h2>
-        Najpierw poznaję Twoją historię.{' '}
-        <span class="txt-accent">Potem szukamy najlepszych rozwiązań.</span>
+        {s.title ? (
+          s.title
+        ) : (
+          <>
+            Najpierw poznaję Twoją historię.{' '}
+            <span class="txt-accent">Potem szukamy najlepszych rozwiązań.</span>
+          </>
+        )}
       </h2>
       <div class="intro muted">
         <p>
-          Nie zaczynam od gotowego jadłospisu ani listy zakazów. Chcę wiedzieć, z czym się mierzysz,
-          jak wygląda Twoje odżywianie i czego potrzebujesz. Dzięki temu nasze spotkanie ma
-          konkretny cel, a Ty wychodzisz z wiedzą i wskazówkami, które możesz wykorzystać w
-          praktyce.
+          {s.body ?? (
+            <>
+              Nie zaczynam od gotowego jadłospisu ani listy zakazów. Chcę wiedzieć, z czym się
+              mierzysz, jak wygląda Twoje odżywianie i czego potrzebujesz. Dzięki temu nasze
+              spotkanie ma konkretny cel, a Ty wychodzisz z wiedzą i wskazówkami, które możesz
+              wykorzystać w praktyce.
+            </>
+          )}
         </p>
       </div>
     </div>
@@ -69,7 +82,7 @@ const features = [
       <div class="about-images" data-reveal>
         <img
           class="about-main"
-          src="/images/o-mnie/_DSC8167.jpg"
+          src={s.image || '/images/o-mnie/_DSC8167.jpg'}
           alt="Miska pożywnego śniadania z malinami i owocami"
           width="640"
           height="800"
@@ -80,25 +93,25 @@ const features = [
         <p class="eyebrow">{s.subtitle || 'Poznaj mnie'}</p>
         <h2>{s.title || 'Kim jestem'}</h2>
         <div class="intro muted">
-          <p>
-            {s.body ||
-              'Jestem dyplomowanym dietetykiem, absolwentką Szkoły Głównej Gospodarstwa Wiejskiego w Warszawie i mamą. Prowadzę profil @dietetyka_dla_smyka, na którym pokazuję, jak budować prawidłowe nawyki żywieniowe u maluchów i nie tylko.'}
-          </p>
-          <p>
-            Jestem dietetykiem, mamą 3-letniej dziewczynki i twórczynią profilu <strong>@dietetykadlasmyka</strong> na Instagramie. Przez 6 lat pracowałam w cateringu dietetycznym, gdzie na co dzień odpowiadałam za układanie zbilansowanych posiłków. Łączę wiedzę akademicką i aktualne wytyczne z życiowym podejściem mamy, która sama przeszła tę drogę.
-          </p>
-          <p>
-            Dodatkowo z pasji tworzę autorskie chleby żytnie na zakwasie o prostym składzie, odpowiednie dla maluchów już od początku rozszerzania diety — wypiekane w zapleczu naszego rodzinnego cateringu dietetycznego, które możesz zamówić bezpośrednio tutaj.
-          </p>
-          <p>
-            Elastyczność to klucz do sukcesu: to zmiana ma pasować do Ciebie i Twojego życia, a nie
-            na odwrót.
-          </p>
+          {(s.body ?? defaultAbout.body ?? '')
+            .split(/\n\s*\n/)
+            .filter(Boolean)
+            .map((paragraph) => (
+              <p>{paragraph}</p>
+            ))}
         </div>
         <div class="flex flex-wrap gap-5 mt-8">
           <a
             class="text-link"
-            href="https://www.instagram.com/dietetyka_dla_smyka/"
+            href={s.breadHref || externalProductUrl('chleb-zytni-pytlowy-100-na-zakwasie-900-g')}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Zamów mój chleb <span>↗</span>
+          </a>
+          <a
+            class="text-link"
+            href={s.instagramHref || 'https://www.instagram.com/dietetyka_dla_smyka/'}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -111,17 +124,27 @@ const features = [
 )}
 {s.key === 'categories' && (
   <section class="section container" id="oferta">
-    {!hideCategoriesIntro && <div class="section-heading" data-reveal>
-      <div>
-        <p class="eyebrow">{s.subtitle || 'W czym pomagam'}</p>
-        <h2>
-          Wybierz wsparcie, <span class="txt-accent">które odpowiada Twoim potrzebom.</span>
-        </h2>
-        <p class="intro muted">
-          Każdy plan powstaje z myślą o Tobie — Twoim rytmie, celach i codzienności.
-        </p>
+    {!hideCategoriesIntro && (
+      <div class="section-heading" data-reveal>
+        <div>
+          <p class="eyebrow">{s.subtitle || 'W czym pomagam'}</p>
+          <h2>
+            {s.title ? (
+              s.title
+            ) : (
+              <>
+                Wybierz wsparcie, <span class="txt-accent">które odpowiada Twoim potrzebom.</span>
+              </>
+            )}
+          </h2>
+          <p class="intro muted">
+            {s.body ?? (
+              <>Każdy plan powstaje z myślą o Tobie — Twoim rytmie, celach i codzienności.</>
+            )}
+          </p>
+        </div>
       </div>
-    </div>}
+    )}
     <div class="category-grid">
       <article class="card category-card dark-card" data-reveal>
         <div class="category-card-heading">
@@ -188,7 +211,9 @@ const features = [
             </div>
             <b>379 zł</b>
           </div>
-          <a class="text-link" href="/ebooki">Rozszerzanie diety BEZ STRESU (ebook) <span>↗</span></a>
+          <a class="text-link" href="/ebooki">
+            Rozszerzanie diety BEZ STRESU (ebook) <span>↗</span>
+          </a>
         </div>
         <button type="button" class="text-link category-cta" data-booking-open>
           Umów konsultację <span>→</span>
@@ -199,7 +224,10 @@ const features = [
         <div class="category-card-heading">
           <p class="eyebrow">Oferta dla dorosłych</p>
           <h3>Dietoterapia osób dorosłych</h3>
-          <p class="category-description">Dietoterapia w zaburzeniach zdrowotnych, redukcja masy ciała, nauka komponowania zbilansowanych posiłków, elastyczne podejście do diety.</p>
+          <p class="category-description">
+            Dietoterapia w zaburzeniach zdrowotnych, redukcja masy ciała, nauka komponowania
+            zbilansowanych posiłków, elastyczne podejście do diety.
+          </p>
         </div>
         <div class="category-offers">
           <div class="category-offer">
@@ -314,10 +342,16 @@ const features = [
       <div class="consultation-copy">
         <p class="eyebrow">{s.subtitle || 'Spotkajmy się online'}</p>
         <h2>
-          Konsultacja dietetyczna <span class="txt-accent">online</span>
+          {s.title ? (
+            s.title
+          ) : (
+            <>
+              Konsultacja dietetyczna <span class="txt-accent">online</span>
+            </>
+          )}
         </h2>
         <p class="consultation-lead">
-          To czas poświęcony w pełni Twoim potrzebom, zdrowiu i celom żywieniowym.
+          {s.body ?? <>To czas poświęcony w pełni Twoim potrzebom, zdrowiu i celom żywieniowym.</>}
         </p>
         <ul class="consultation-benefits">
           <li>60 minut spokojnej rozmowy i konkretnych rozwiązań</li>
@@ -334,13 +368,15 @@ const features = [
 {s.key === 'testimonials' && (
   <section class="section bg-beige">
     <div class="container testimonials">
-      <p class="eyebrow">Materiały edukacyjne</p>
-      <h2 data-reveal>
-        Materiały edukacyjne
-      </h2>
+      <p class="eyebrow">{s.subtitle || 'Materiały edukacyjne'}</p>
+      <h2 data-reveal>{s.title ? s.title : <>Materiały edukacyjne</>}</h2>
       <p class="intro muted photo-carousel-description">
-        Każdego dnia na moim Instagramie znajdziesz porady dietetyczne oraz wsparcie
-        dla rodziców.
+        {s.body ?? (
+          <>
+            Każdego dnia na moim Instagramie znajdziesz porady dietetyczne oraz wsparcie dla
+            rodziców.
+          </>
+        )}
       </p>
       <div class="photo-carousel-layout">
         <button class="btn btn-outline" data-photo-carousel="-1" aria-label="Poprzednie zdjęcie">
@@ -371,12 +407,20 @@ const features = [
 {s.key === 'faq' && (
   <section class="section container split faq">
     <div data-reveal>
-      <p class="eyebrow">Najczęstsze pytania</p>
+      <p class="eyebrow">{s.subtitle || 'Najczęstsze pytania'}</p>
       <h2>
-        Masz pytania? <br />
-        <span class="txt-accent">Chętnie odpowiem.</span>
+        {s.title ? (
+          s.title
+        ) : (
+          <>
+            Masz pytania? <br />
+            <span class="txt-accent">Chętnie odpowiem.</span>
+          </>
+        )}
       </h2>
-      <p class="intro muted">Zawsze chętnie pomogę dobrać właściwy typ wsparcia.</p>
+      <p class="intro muted">
+        {s.body ?? <> Zawsze chętnie pomogę dobrać właściwy typ wsparcia. </>}
+      </p>
       <a href="/kontakt" class="text-link mt-8">
         Przejdź do kontaktu <span>↗</span>
       </a>
@@ -421,7 +465,11 @@ const features = [
       <div class="newsletter-copy" data-reveal>
         <p class="eyebrow">{s.subtitle || 'Newsletter'}</p>
         <h2 id="newsletter-title">
-          Darmowa porcja wiedzy o zdrowiu i jedzeniu bez zbędnych restrykcji
+          {s.title ? (
+            s.title
+          ) : (
+            <>Darmowa porcja wiedzy o zdrowiu i jedzeniu bez zbędnych restrykcji</>
+          )}
         </h2>
         <p class="newsletter-intro">
           {s.body ||

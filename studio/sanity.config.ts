@@ -1,6 +1,7 @@
-import { defineConfig, defineField, defineType } from 'sanity';
-import { structureTool } from 'sanity/structure';
-import { OrdersTool } from './tools/OrdersTool';
+import {defineConfig, defineField, defineType} from 'sanity'
+import {structureTool} from 'sanity/structure'
+import {OrdersTool} from './tools/OrdersTool'
+import {homepageDefaults} from '../src/data/homepage-defaults'
 
 const requiredString = (name: string, title: string, description?: string) =>
   defineField({
@@ -9,13 +10,13 @@ const requiredString = (name: string, title: string, description?: string) =>
     description,
     type: 'string',
     validation: (rule) => rule.required(),
-  });
+  })
 
 const optionalString = (name: string, title: string, description?: string) =>
-  defineField({ name, title, description, type: 'string' });
+  defineField({name, title, description, type: 'string'})
 
 const text = (name: string, title: string, description?: string) =>
-  defineField({ name, title, description, type: 'text', rows: 5 });
+  defineField({name, title, description, type: 'text', rows: 5})
 
 const slug = defineField({
   name: 'slug',
@@ -27,16 +28,16 @@ const slug = defineField({
     maxLength: 96,
   },
   validation: (rule) => rule.required(),
-});
+})
 
 const image = (name: string, title: string) =>
-  defineField({ name, title, type: 'image', options: { hotspot: true } });
+  defineField({name, title, type: 'image', options: {hotspot: true}})
 
 const seo = defineField({
   name: 'seo',
   title: 'SEO',
   type: 'object',
-  options: { collapsible: true, collapsed: true },
+  options: {collapsible: true, collapsed: true},
   fields: [
     defineField({
       name: 'title',
@@ -52,7 +53,7 @@ const seo = defineField({
       validation: (rule) => rule.max(160).warning('Najlepiej nie przekraczać 160 znaków.'),
     }),
   ],
-});
+})
 
 const content = defineField({
   name: 'content',
@@ -62,25 +63,25 @@ const content = defineField({
     {
       type: 'block',
       styles: [
-        { title: 'Akapit', value: 'normal' },
-        { title: 'Nagłówek 2', value: 'h2' },
-        { title: 'Nagłówek 3', value: 'h3' },
+        {title: 'Akapit', value: 'normal'},
+        {title: 'Nagłówek 2', value: 'h2'},
+        {title: 'Nagłówek 3', value: 'h3'},
       ],
       lists: [],
-      marks: { decorators: [], annotations: [] },
+      marks: {decorators: [], annotations: []},
     },
   ],
-});
+})
 
 const product = defineType({
   name: 'product',
   title: 'Produkty',
   type: 'document',
   groups: [
-    { name: 'content', title: 'Treść', default: true },
-    { name: 'commerce', title: 'Sprzedaż' },
-    { name: 'media', title: 'Zdjęcia' },
-    { name: 'search', title: 'SEO' },
+    {name: 'content', title: 'Treść', default: true},
+    {name: 'commerce', title: 'Sprzedaż'},
+    {name: 'media', title: 'Zdjęcia'},
+    {name: 'search', title: 'SEO'},
   ],
   fields: [
     defineField({
@@ -88,7 +89,7 @@ const product = defineType({
       group: 'content',
       validation: (rule) => rule.required().min(3).max(120),
     }),
-    defineField({ ...slug, group: 'content' }),
+    defineField({...slug, group: 'content'}),
     defineField({
       name: 'sourcePath',
       title: 'Plik źródłowy',
@@ -137,7 +138,7 @@ const product = defineType({
       of: [
         {
           type: 'image',
-          options: { hotspot: true },
+          options: {hotspot: true},
           fields: [
             defineField({
               name: 'alt',
@@ -158,8 +159,8 @@ const product = defineType({
       options: {
         layout: 'radio',
         list: [
-          { title: 'E-book / produkt cyfrowy', value: 'digital' },
-          { title: 'Produkt fizyczny', value: 'physical' },
+          {title: 'E-book / produkt cyfrowy', value: 'digital'},
+          {title: 'Produkt fizyczny', value: 'physical'},
         ],
       },
       validation: (rule) => rule.required(),
@@ -171,7 +172,10 @@ const product = defineType({
       type: 'string',
       group: 'commerce',
       validation: (rule) =>
-        rule.required().uppercase().regex(/^[A-Z0-9][A-Z0-9._-]*$/, { name: 'SKU' }),
+        rule
+          .required()
+          .uppercase()
+          .regex(/^[A-Z0-9][A-Z0-9._-]*$/, {name: 'SKU'}),
     }),
     defineField({
       name: 'price',
@@ -202,7 +206,7 @@ const product = defineType({
       title: 'Kategoria',
       type: 'reference',
       group: 'content',
-      to: [{ type: 'category' }],
+      to: [{type: 'category'}],
     }),
     defineField({
       name: 'stock',
@@ -218,7 +222,7 @@ const product = defineType({
       title: 'Waga (gramy)',
       type: 'number',
       group: 'commerce',
-      hidden: ({ document }) => document?.productType !== 'physical',
+      hidden: ({document}) => document?.productType !== 'physical',
       validation: (rule) => rule.integer().min(0),
     }),
     defineField({
@@ -227,22 +231,22 @@ const product = defineType({
       description: 'Najprościej: wgraj tutaj PDF bezpośrednio do Sanity.',
       type: 'file',
       group: 'commerce',
-      hidden: ({ document }) => document?.productType !== 'digital',
+      hidden: ({document}) => document?.productType !== 'digital',
       options: {
         accept: 'application/pdf',
       },
       validation: (rule) =>
         rule.custom((_value, context) => {
-          const document = context.document as {
-            active?: boolean;
-            productType?: string;
-            digitalFile?: unknown;
-          } | undefined;
-          return document?.active &&
-            document.productType === 'digital' &&
-            !document.digitalFile
+          const document = context.document as
+            | {
+                active?: boolean
+                productType?: string
+                digitalFile?: unknown
+              }
+            | undefined
+          return document?.active && document.productType === 'digital' && !document.digitalFile
             ? 'Aktywny ebook musi mieć wgrany plik PDF.'
-            : true;
+            : true
         }),
     }),
     defineField({
@@ -276,26 +280,26 @@ const product = defineType({
     }),
   ],
   orderings: [
-    { title: 'Nazwa A–Z', name: 'nameAsc', by: [{ field: 'name', direction: 'asc' }] },
-    { title: 'Cena rosnąco', name: 'priceAsc', by: [{ field: 'price', direction: 'asc' }] },
+    {title: 'Nazwa A–Z', name: 'nameAsc', by: [{field: 'name', direction: 'asc'}]},
+    {title: 'Cena rosnąco', name: 'priceAsc', by: [{field: 'price', direction: 'asc'}]},
   ],
   preview: {
-    select: { title: 'name', sku: 'sku', productType: 'productType', media: 'images.0' },
-    prepare: ({ title, sku, productType, media }) => ({
+    select: {title: 'name', sku: 'sku', productType: 'productType', media: 'images.0'},
+    prepare: ({title, sku, productType, media}) => ({
       title,
       subtitle: `${productType === 'digital' ? 'E-book' : 'Produkt fizyczny'} · ${sku || 'brak SKU'}`,
       media,
     }),
   },
-});
+})
 
 const blogPost = defineType({
   name: 'blogPost',
   title: 'Wpisy blogowe',
   type: 'document',
   groups: [
-    { name: 'content', title: 'Treść', default: true },
-    { name: 'search', title: 'SEO' },
+    {name: 'content', title: 'Treść', default: true},
+    {name: 'search', title: 'SEO'},
   ],
   fields: [
     defineField({
@@ -305,7 +309,7 @@ const blogPost = defineType({
       group: 'content',
       validation: (rule) => rule.required().min(5).max(120),
     }),
-    defineField({ ...slug, group: 'content' }),
+    defineField({...slug, group: 'content'}),
     defineField({
       name: 'sourcePath',
       title: 'Plik źródłowy',
@@ -336,7 +340,7 @@ const blogPost = defineType({
       title: 'Okładka',
       type: 'image',
       group: 'content',
-      options: { hotspot: true },
+      options: {hotspot: true},
       fields: [
         defineField({
           name: 'alt',
@@ -361,26 +365,26 @@ const blogPost = defineType({
       initialValue: () => new Date().toISOString(),
       validation: (rule) => rule.required(),
     }),
-    defineField({ ...seo, group: 'search' }),
+    defineField({...seo, group: 'search'}),
   ],
   orderings: [
     {
       title: 'Najnowsze',
       name: 'publishedAtDesc',
-      by: [{ field: 'publishedAt', direction: 'desc' }],
+      by: [{field: 'publishedAt', direction: 'desc'}],
     },
   ],
   preview: {
-    select: { title: 'title', publishedAt: 'publishedAt', media: 'coverImage' },
-    prepare: ({ title, publishedAt, media }) => ({
+    select: {title: 'title', publishedAt: 'publishedAt', media: 'coverImage'},
+    prepare: ({title, publishedAt, media}) => ({
       title,
       subtitle: publishedAt
-        ? new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium' }).format(new Date(publishedAt))
+        ? new Intl.DateTimeFormat('pl-PL', {dateStyle: 'medium'}).format(new Date(publishedAt))
         : 'Brak daty publikacji',
       media,
     }),
   },
-});
+})
 
 const types = [
   product,
@@ -388,7 +392,12 @@ const types = [
     name: 'category',
     title: 'Kategorie produktów',
     type: 'document',
-    fields: [requiredString('name', 'Nazwa'), slug, text('description', 'Opis'), image('image', 'Zdjęcie')],
+    fields: [
+      requiredString('name', 'Nazwa'),
+      slug,
+      text('description', 'Opis'),
+      image('image', 'Zdjęcie'),
+    ],
   }),
   defineType({
     name: 'page',
@@ -400,9 +409,10 @@ const types = [
     name: 'homepage',
     title: 'Strona główna',
     type: 'document',
+    initialValue: homepageDefaults,
     fields: [
       optionalString('title', 'Nazwa dokumentu'),
-      optionalString('heroTitle', 'Hero — nagłówek'),
+      text('heroTitle', 'Hero — nagłówek', 'Każda nowa linia będzie osobną linią nagłówka.'),
       optionalString('heroAccent', 'Hero — wyróżniona linia'),
       text('heroDescription', 'Hero — opis'),
       image('heroImage', 'Hero — zdjęcie'),
@@ -427,7 +437,6 @@ const types = [
                     'philosophy',
                     'about',
                     'categories',
-                    'steps',
                     'products',
                     'testimonials',
                     'faq',
@@ -438,10 +447,22 @@ const types = [
               }),
               optionalString('title', 'Nagłówek'),
               optionalString('subtitle', 'Etykieta'),
-              text('body', 'Opis'),
-              image('image', 'Zdjęcie'),
+              text('body', 'Opis', 'W sekcji „Kim jestem” oddzielaj akapity pustą linią.'),
+              defineField({ name: 'image', title: 'Kim jestem — zdjęcie', type: 'image', options: { hotspot: true }, hidden: ({ parent }) => parent?.key !== 'about' }),
+              defineField({
+                name: 'breadHref',
+                title: 'Kim jestem — link do chleba',
+                type: 'url',
+                hidden: ({parent}) => parent?.key !== 'about',
+              }),
+              defineField({
+                name: 'instagramHref',
+                title: 'Kim jestem — link do Instagrama',
+                type: 'url',
+                hidden: ({parent}) => parent?.key !== 'about',
+              }),
             ],
-            preview: { select: { title: 'key', subtitle: 'title' } },
+            preview: {select: {title: 'key', subtitle: 'title'}},
           },
         ],
       }),
@@ -449,13 +470,15 @@ const types = [
         name: 'featuredProducts',
         title: 'Wyróżnione produkty',
         type: 'array',
-        of: [{ type: 'reference', to: [{ type: 'product' }] }],
+        of: [{type: 'reference', to: [{type: 'product'}]}],
       }),
       defineField({
         name: 'testimonials',
         title: 'Prawdziwe opinie (z prawem publikacji)',
         type: 'array',
-        of: [{ type: 'object', fields: [text('quote', 'Opinia'), optionalString('author', 'Autor')] }],
+        of: [
+          {type: 'object', fields: [text('quote', 'Opinia'), optionalString('author', 'Autor')]},
+        ],
       }),
     ],
   }),
@@ -472,22 +495,22 @@ const types = [
       optionalString('companyName', 'Pełna nazwa firmy'),
       text('address', 'Adres firmy'),
       optionalString('nip', 'NIP'),
-      defineField({ name: 'instagram', title: 'Instagram', type: 'url' }),
-      defineField({ name: 'facebook', title: 'Facebook', type: 'url' }),
+      defineField({name: 'instagram', title: 'Instagram', type: 'url'}),
+      defineField({name: 'facebook', title: 'Facebook', type: 'url'}),
       text('deliveryInfo', 'Informacje o dostawie'),
       optionalString('seoTitle', 'Tytuł SEO'),
       text('seoDescription', 'Opis SEO'),
     ],
   }),
-];
+]
 
 export default defineConfig({
   name: 'dietetyka_dla_smyka',
   title: 'Dietetyka dla Smyka',
   projectId: 'fip0o8g2',
   dataset: 'production',
-  auth: { loginMethod: 'token' },
-  tools: [{ name: 'zamowienia', title: 'Zamówienia', component: OrdersTool }],
+  auth: {loginMethod: 'token'},
+  tools: [{name: 'zamowienia', title: 'Zamówienia', component: OrdersTool}],
   plugins: [
     structureTool({
       structure: (structure) =>
@@ -495,14 +518,34 @@ export default defineConfig({
           .list()
           .title('Treści')
           .items([
+            structure
+              .listItem()
+              .id('homepage')
+              .title('Strona główna')
+              .child(
+                structure
+                  .document()
+                  .schemaType('homepage')
+                  .documentId('homepage')
+                  .title('Strona główna'),
+              ),
             structure.documentTypeListItem('product').title('Produkty'),
             structure.documentTypeListItem('blogPost').title('Wpisy blogowe'),
             structure.divider(),
             ...structure
               .documentTypeListItems()
-              .filter((item) => !['product', 'blogPost'].includes(item.getId() || '')),
+              .filter((item) => !['product', 'blogPost', 'homepage'].includes(item.getId() || '')),
           ]),
     }),
   ],
-  schema: { types },
-});
+  document: {
+    newDocumentOptions: (options) => options.filter((option) => option.templateId !== 'homepage'),
+    actions: (actions, context) =>
+      context.schemaType === 'homepage'
+        ? actions.filter(({action}) => action !== 'duplicate' && action !== 'delete')
+        : actions,
+  },
+  schema: {
+    types,
+  },
+})
