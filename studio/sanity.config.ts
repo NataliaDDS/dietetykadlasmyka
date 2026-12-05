@@ -571,17 +571,6 @@ export default defineConfig({
               .child(
                 structure.document().schemaType('bookingSettings').documentId('bookingSettings'),
               ),
-            structure
-              .listItem()
-              .id('homepage')
-              .title('Strona główna')
-              .child(
-                structure
-                  .document()
-                  .schemaType('homepage')
-                  .documentId('homepage')
-                  .title('Strona główna'),
-              ),
             structure.documentTypeListItem('product').title('Produkty'),
             structure.documentTypeListItem('blogPost').title('Wpisy blogowe'),
             structure.divider(),
