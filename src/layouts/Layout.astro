@@ -19,7 +19,7 @@ interface Props {
 }
 const {
   title,
-  description = 'Konsultacje dietetyczne, planowanie żywienia i wsparcie w budowaniu zdrowych nawyków. Twoja Dietetyczka.',
+  description = 'Konsultacje dietetyczne, planowanie żywienia i wsparcie w budowaniu zdrowych nawyków. Dietetyka dla Smyka.',
   noindex = false,
   image = '/images/cake-editorial.webp',
 } = Astro.props;
@@ -30,7 +30,7 @@ const canonical = new URL(Astro.url.pathname, siteUrl()).href;
 const org = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
-  name: 'Twoja Dietetyczka',
+  name: 'Dietetyka dla Smyka',
   legalName: business.name,
   url: siteUrl(),
   email: business.email,
@@ -45,7 +45,7 @@ const org = {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <title>{title} | Twoja Dietetyczka</title>
+    <title>{title} | Dietetyka dla Smyka</title>
     <link rel="canonical" href={canonical} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
