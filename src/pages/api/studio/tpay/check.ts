@@ -5,7 +5,12 @@ import {checkTpayAuthentication} from '../../../../lib/server/tpay-auth-check';
 
 export const ALL: APIRoute = async ({request}) => {
   let origin: string;
-  try {origin = studioOrigin(request);} catch {return json({error: 'Forbidden'}, 403);}
+  try {
+    // This project's deployed Studio is fixed in sanity.config.ts. Additional
+    // administrator origins still go through the existing explicit allowlist.
+    const requested = request.headers.get('origin');
+    origin = requested === 'https://dietetyka-dla-smyka.sanity.studio' ? requested : studioOrigin(request);
+  } catch {return json({error: 'Forbidden'}, 403);}
   if (request.method === 'OPTIONS') return studioCors(new Response(null, {status: 204}), origin);
   if (request.method !== 'POST') return studioCors(json({error: 'Method not allowed'}, 405), origin);
   try {
