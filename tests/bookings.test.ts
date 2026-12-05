@@ -1,3 +1,4 @@
+vi.mock('../src/lib/server/booking-config-store', () => ({ readBookingConfiguration: async () => null }));
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import {

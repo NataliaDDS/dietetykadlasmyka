@@ -1,7 +1,7 @@
 ---
-import { bookingSettings } from '../lib/server/bookings';
+import { loadBookingSettings } from '../lib/server/bookings';
 
-const settings = bookingSettings();
+const settings = await loadBookingSettings();
 const dayNames = settings.days
   .map((day) =>
     new Intl.DateTimeFormat('pl-PL', { weekday: 'long', timeZone: 'UTC' }).format(
@@ -60,8 +60,27 @@ const dayNames = settings.days
           <div class="booking-summary-card">
             <p class="eyebrow">Wybierz rodzaj rozmowy</p>
             <div class="booking-service-options">
-              <label><input type="radio" name="bookingService" value="consultation" checked /> <span>Konsultacja dietetyczna online<br /><small>60 minut</small></span></label>
-              <label><input type="radio" name="bookingService" value="intro" /> <span><strong>Nie masz pewności, czy współpraca ze mną jest dla Ciebie?</strong><br />Umów się na bezpłatną, 15-minutową rozmowę.<br /><small>Poznasz mój sposób pracy, opowiesz krótko o swoim celu, a ja podpowiem, jak mogę Ci pomóc.</small></span></label>
+              <label>
+                <input type="radio" name="bookingService" value="consultation" checked />{' '}
+                <span>
+                  Konsultacja dietetyczna online
+                  <br />
+                  <small>{settings.durationMinutes} minut</small>
+                </span>
+              </label>
+              <label>
+                <input type="radio" name="bookingService" value="intro" />{' '}
+                <span>
+                  <strong>Nie masz pewności, czy współpraca ze mną jest dla Ciebie?</strong>
+                  <br />
+                  Umów się na bezpłatną, {settings.introMinutes ?? 15}-minutową rozmowę.
+                  <br />
+                  <small>
+                    Poznasz mój sposób pracy, opowiesz krótko o swoim celu, a ja podpowiem, jak mogę
+                    Ci pomóc.
+                  </small>
+                </span>
+              </label>
             </div>
             <p>
               Dostępne godziny:
@@ -73,7 +92,12 @@ const dayNames = settings.days
               <span class="booking-step-number">1</span> Wybierz godzinę
             </h3>
             <p class="selected-day" data-selected-day></p>
-            <div class="time-options" data-time-options role="group" aria-label="Dostępne godziny"></div>
+            <div
+              class="time-options"
+              data-time-options
+              role="group"
+              aria-label="Dostępne godziny"
+            ></div>
             <p class="booking-feedback" data-time-feedback role="status" aria-live="polite"></p>
           </section>
 
@@ -253,7 +277,9 @@ const dayNames = settings.days
     background: var(--color-booking-field);
     cursor: pointer;
     line-height: 1.45;
-    transition: border-color 160ms ease, background 160ms ease;
+    transition:
+      border-color 160ms ease,
+      background 160ms ease;
   }
   .booking-service-options label:hover,
   .booking-service-options label:has(input:checked) {
@@ -550,6 +576,7 @@ const dayNames = settings.days
   const bookingConfig = JSON.parse(dialog?.dataset.bookingConfig || '{}') as {
     timeZone: string;
     durationMinutes: number;
+    introMinutes?: number;
     noticeHours: number;
     horizonDays: number;
     days: number[];
@@ -642,7 +669,9 @@ const dayNames = settings.days
     timeFeedback.textContent = 'Sprawdzam dostępne godziny…';
     timeFeedback.setAttribute('role', 'status');
     try {
-      const response = await fetch(`/api/booking/availability?date=${encodeURIComponent(dateKey)}&service=${selectedService}`);
+      const response = await fetch(
+        `/api/booking/availability?date=${encodeURIComponent(dateKey)}&service=${selectedService}`,
+      );
       const result = (await response.json()) as { times?: unknown; error?: string };
       if (!response.ok) throw new Error(result.error || 'Nie udało się sprawdzić dostępności.');
       if (requestId !== availabilityRequest || dateKey !== chosenDateKey) return;
@@ -734,7 +763,7 @@ const dayNames = settings.days
         });
       }
       if (bookingSummary && chosenDate && bookingFeedback) {
-        bookingSummary.textContent = `${formatDate(chosenDate)} o ${chosenTime} · ${selectedService === 'intro' ? 'bezpłatna rozmowa wstępna, 15 minut' : 'konsultacja online, 60 minut'}`;
+        bookingSummary.textContent = `${formatDate(chosenDate)} o ${chosenTime} · ${selectedService === 'intro' ? 'Bezpłatna rozmowa wstępna' : 'Konsultacja online'}, ${selectedService === 'intro' ? (bookingConfig.introMinutes ?? 15) : bookingConfig.durationMinutes} min`;
         bookingFeedback.textContent = '';
       }
       if (timeSection) timeSection.hidden = true;

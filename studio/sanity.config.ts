@@ -1,3 +1,4 @@
+import {bookingSettingsType} from './bookingSettings'
 import {defineConfig, defineField, defineType} from 'sanity'
 import {structureTool} from 'sanity/structure'
 import {OrdersTool} from './tools/OrdersTool'
@@ -448,7 +449,13 @@ const types = [
               optionalString('title', 'Nagłówek'),
               optionalString('subtitle', 'Etykieta'),
               text('body', 'Opis', 'W sekcji „Kim jestem” oddzielaj akapity pustą linią.'),
-              defineField({ name: 'image', title: 'Kim jestem — zdjęcie', type: 'image', options: { hotspot: true }, hidden: ({ parent }) => parent?.key !== 'about' }),
+              defineField({
+                name: 'image',
+                title: 'Kim jestem — zdjęcie',
+                type: 'image',
+                options: {hotspot: true},
+                hidden: ({parent}) => parent?.key !== 'about',
+              }),
               defineField({
                 name: 'breadHref',
                 title: 'Kim jestem — link do chleba',
@@ -520,6 +527,13 @@ export default defineConfig({
           .items([
             structure
               .listItem()
+              .id('bookingSettings')
+              .title('Kalendarz rezerwacji')
+              .child(
+                structure.document().schemaType('bookingSettings').documentId('bookingSettings'),
+              ),
+            structure
+              .listItem()
               .id('homepage')
               .title('Strona główna')
               .child(
@@ -534,18 +548,24 @@ export default defineConfig({
             structure.divider(),
             ...structure
               .documentTypeListItems()
-              .filter((item) => !['product', 'blogPost', 'homepage'].includes(item.getId() || '')),
+              .filter(
+                (item) =>
+                  !['product', 'blogPost', 'homepage', 'bookingSettings'].includes(
+                    item.getId() || '',
+                  ),
+              ),
           ]),
     }),
   ],
   document: {
-    newDocumentOptions: (options) => options.filter((option) => option.templateId !== 'homepage'),
+    newDocumentOptions: (options) =>
+      options.filter((option) => !['homepage', 'bookingSettings'].includes(option.templateId)),
     actions: (actions, context) =>
-      context.schemaType === 'homepage'
+      ['homepage', 'bookingSettings'].includes(context.schemaType)
         ? actions.filter(({action}) => action !== 'duplicate' && action !== 'delete')
         : actions,
   },
   schema: {
-    types,
+    types: [...types, bookingSettingsType],
   },
 })

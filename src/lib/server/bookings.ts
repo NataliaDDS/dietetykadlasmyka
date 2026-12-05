@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { env } from './env';
 import { createGoogleEvent, getGoogleBusy, GoogleCalendarError } from './google-calendar';
 import { HttpError } from './security';
+import { readBookingConfiguration } from './booking-config-store';
 
 export type BookingSettings = {
   timeZone: string;
@@ -12,6 +13,9 @@ export type BookingSettings = {
   noticeHours: number;
   horizonDays: number;
   days: number[];
+  weeklySlots?: { day: number; start: string; end: string }[];
+  introMinutes?: number;
+  bufferMinutes?: number;
 };
 
 export const bookingServices = {
@@ -84,6 +88,46 @@ export function bookingSettings(): BookingSettings {
   };
 }
 
+const clockTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+export const bookingConfigurationSchema = z.object({
+  noticeHours: z.number().int().min(0).max(720),
+  horizonDays: z.number().int().min(1).max(365),
+  consultationMinutes: z.number().int().min(15).max(240),
+  introMinutes: z.number().int().min(5).max(120),
+  bufferMinutes: z.number().int().min(0).max(120),
+  weeklySlots: z
+    .array(
+      z
+        .object({
+          day: z.number().int().min(1).max(7),
+          start: clockTime,
+          end: clockTime,
+        })
+        .refine((window) => window.end > window.start),
+    )
+    .max(35),
+});
+
+export async function loadBookingSettings(): Promise<BookingSettings> {
+  const document = await readBookingConfiguration();
+  if (!document) return bookingSettings();
+  const config = bookingConfigurationSchema.parse(document);
+  const starts = config.weeklySlots.map((window) => window.start).sort();
+  const ends = config.weeklySlots.map((window) => window.end).sort();
+  return {
+    timeZone: 'Europe/Warsaw',
+    start: starts[0] || '00:00',
+    end: ends.at(-1) || '00:00',
+    days: [...new Set(config.weeklySlots.map((window) => window.day))].sort(),
+    durationMinutes: config.consultationMinutes,
+    introMinutes: config.introMinutes,
+    noticeHours: config.noticeHours,
+    horizonDays: config.horizonDays,
+    bufferMinutes: config.bufferMinutes,
+    weeklySlots: config.weeklySlots,
+  };
+}
+
 function dateKeyInZone(date: Date, timeZone: string) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
@@ -148,7 +192,11 @@ function validDateKey(dateKey: string) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === dateKey;
 }
 
-function candidateSlots(dateKey: string, settings: BookingSettings, durationMinutes = settings.durationMinutes) {
+function candidateSlots(
+  dateKey: string,
+  settings: BookingSettings,
+  durationMinutes = settings.durationMinutes,
+) {
   if (!validDateKey(dateKey)) return [];
   const date = new Date(`${dateKey}T00:00:00Z`);
   const day = date.getUTCDay() || 7;
@@ -161,31 +209,49 @@ function candidateSlots(dateKey: string, settings: BookingSettings, durationMinu
     return [];
   }
 
-  const start = parseTime(settings.start);
-  const end = parseTime(settings.end);
+  const windows = settings.weeklySlots?.filter((window) => window.day === day) ?? [
+    { start: settings.start, end: settings.end },
+  ];
   const minimumStart = Date.now() + settings.noticeHours * 60 * 60_000;
   const slots: Array<{ time: string; start: Date; end: Date }> = [];
-  for (
-    let minute = start;
-    minute + durationMinutes <= end;
-    minute += durationMinutes
-  ) {
-    const time = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
-    const slotStart = zonedDateTime(dateKey, time, settings.timeZone);
-    const slotEnd = new Date(slotStart.getTime() + durationMinutes * 60_000);
-    if (slotStart.getTime() >= minimumStart) slots.push({ time, start: slotStart, end: slotEnd });
+  for (const window of windows) {
+    const start = parseTime(window.start);
+    const end = parseTime(window.end);
+    for (
+      let minute = start;
+      minute + durationMinutes <= end;
+      minute += durationMinutes + (settings.bufferMinutes || 0)
+    ) {
+      const time = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+      const slotStart = zonedDateTime(dateKey, time, settings.timeZone);
+      const slotEnd = new Date(slotStart.getTime() + durationMinutes * 60_000);
+      if (slotStart.getTime() >= minimumStart) slots.push({ time, start: slotStart, end: slotEnd });
+    }
   }
-  return slots;
+  return [...new Map(slots.map((slot) => [slot.time, slot])).values()].sort((a, b) =>
+    a.time.localeCompare(b.time),
+  );
 }
 
-export async function availableBookingTimes(dateKey: string, serviceKey: BookingService = 'consultation') {
-  const settings = bookingSettings();
+export async function availableBookingTimes(
+  dateKey: string,
+  serviceKey: BookingService = 'consultation',
+) {
+  const settings = await loadBookingSettings();
   const service = bookingServices[serviceKey] || bookingServices.consultation;
-  const slots = candidateSlots(dateKey, settings, service.durationMinutes);
+  const duration =
+    serviceKey === 'intro'
+      ? (settings.introMinutes ?? service.durationMinutes)
+      : settings.durationMinutes;
+  const slots = candidateSlots(dateKey, settings, duration);
   if (!slots.length) return { date: dateKey, times: [] as string[] };
 
   const { start, end } = dateRange(dateKey, settings);
-  const busy = await getGoogleBusy(start, end);
+  const buffer = (settings.bufferMinutes || 0) * 60_000;
+  const busy = await getGoogleBusy(
+    new Date(start.getTime() - buffer),
+    new Date(end.getTime() + buffer),
+  );
   return {
     date: dateKey,
     times: slots
@@ -193,7 +259,8 @@ export async function availableBookingTimes(dateKey: string, serviceKey: Booking
         (slot) =>
           !busy.some(
             (interval) =>
-              slot.start.getTime() < interval.end && slot.end.getTime() > interval.start,
+              slot.start.getTime() < interval.end + buffer &&
+              slot.end.getTime() + buffer > interval.start,
           ),
       )
       .map((slot) => slot.time),
@@ -218,17 +285,27 @@ export const bookingInputSchema = z.object({
 });
 
 export async function createBooking(input: z.infer<typeof bookingInputSchema>) {
-  const settings = bookingSettings();
+  const settings = await loadBookingSettings();
   const service = bookingServices[input.service];
-  const slot = candidateSlots(input.date, settings, service.durationMinutes).find(
+  const duration =
+    input.service === 'intro'
+      ? (settings.introMinutes ?? service.durationMinutes)
+      : settings.durationMinutes;
+  const slot = candidateSlots(input.date, settings, duration).find(
     (candidate) => candidate.time === input.time,
   );
   if (!slot) throw new HttpError(400, 'Wybrany termin nie jest dostępny.');
   const { start, end } = dateRange(input.date, settings);
-  const busy = await getGoogleBusy(start, end);
+  const buffer = (settings.bufferMinutes || 0) * 60_000;
+  const busy = await getGoogleBusy(
+    new Date(start.getTime() - buffer),
+    new Date(end.getTime() + buffer),
+  );
   if (
     busy.some(
-      (interval) => slot.start.getTime() < interval.end && slot.end.getTime() > interval.start,
+      (interval) =>
+        slot.start.getTime() < interval.end + buffer &&
+        slot.end.getTime() + buffer > interval.start,
     )
   ) {
     throw new HttpError(409, 'Ten termin nie jest już dostępny. Wybierz inną godzinę.');
@@ -243,12 +320,10 @@ export async function createBooking(input: z.infer<typeof bookingInputSchema>) {
       name: input.name,
       email: input.email,
       start: `${input.date}T${input.time}:00`,
-      end: `${input.date}T${String(
-        Math.floor((parseTime(input.time) + service.durationMinutes) / 60),
-      ).padStart(
+      end: `${input.date}T${String(Math.floor((parseTime(input.time) + duration) / 60)).padStart(
         2,
         '0',
-      )}:${String((parseTime(input.time) + service.durationMinutes) % 60).padStart(2, '0')}:00`,
+      )}:${String((parseTime(input.time) + duration) % 60).padStart(2, '0')}:00`,
       timeZone: settings.timeZone,
       summary: service.label,
     });
