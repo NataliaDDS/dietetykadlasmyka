@@ -16,10 +16,21 @@ export async function products(fresh = false): Promise<Product[]> {
 export async function product(slug: string) {
   return (await products()).find((p) => p.slug === slug);
 }
-export async function homepage(): Promise<HomeContent> {
-  if (isDemo()) return {};
+export async function homepage(preview = false, perspective: 'drafts' | 'published' = 'drafts'): Promise<HomeContent> {
+  if (isDemo() && !preview) return {};
   return (
-    (await getSanityClient(true).fetch(
+    (await getSanityClient(true).withConfig({
+      perspective: preview ? perspective : 'published',
+      stega: {
+        enabled: preview,
+        studioUrl: 'https://dietetyka-dla-smyka.sanity.studio',
+        filter: (context) => {
+          const field = String(context.sourcePath.at(-1));
+          if (['key', 'imagePath', 'path', 'breadHref', 'instagramHref', 'linkHref', 'privacyHref', 'primaryHref', 'secondaryHref'].includes(field)) return false;
+          return context.filterDefault(context);
+        },
+      },
+    }).fetch(
       `*[_type=="homepage"] | order((_id == "homepage") desc)[0]{...,"heroImage":heroImage.asset->url+"?auto=format&w=1200",sections[]{...,"image":image.asset->url+"?auto=format&w=1000",photos[]{...,"image":image.asset->url+"?auto=format&w=1200"}},featuredProducts[]->{${projection}}}`,
     )) || {}
   );

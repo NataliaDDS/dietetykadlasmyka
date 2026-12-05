@@ -1,4 +1,7 @@
 /// <reference types="astro/client" />
+declare namespace App {
+  interface Locals { homepagePreview?: boolean }
+}
 
 interface ImportMetaEnv {
   readonly PUBLIC_SANITY_PROJECT_ID?: string;

@@ -1,6 +1,7 @@
 ﻿---
 import '../styles/global.css';
 import Header from '../components/Header.astro';
+import HomepageVisualEditing from '../components/HomepageVisualEditing.astro';
 import Footer from '../components/Footer.astro';
 import BookingModal from '../components/BookingModal.astro';
 import CookieConsent from '../components/CookieConsent.astro';
@@ -23,6 +24,7 @@ const {
   image = '/images/cake-editorial.webp',
 } = Astro.props;
 const config = await settings();
+const preview = Boolean(Astro.locals.homepagePreview);
 const gtmId = import.meta.env.PUBLIC_GTM_ID || '';
 const canonical = new URL(Astro.url.pathname, siteUrl()).href;
 const org = {
@@ -39,7 +41,7 @@ const org = {
 <!doctype html>
 <html lang="pl" data-theme="coral">
   <head>
-    <ClientRouter />
+    {!preview && <ClientRouter />}
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
@@ -142,7 +144,7 @@ const org = {
         document.head.appendChild(gtmScript);
       }
     </script>
-    {(noindex || isDemo()) && <meta name="robots" content="noindex,nofollow" />}
+    {(noindex || isDemo() || preview) && <meta name="robots" content="noindex,nofollow" />}
     <script type="application/ld+json" set:html={JSON.stringify(org).replace(/</g, '\\u003c')} />
   </head>
   <body>
@@ -154,7 +156,8 @@ const org = {
     <Footer settings={{ ...config, companyName: business.name, address: business.address, email: business.email }} />
     <ThemePicker />
     <BookingModal />
-    <CookieConsent />
+    {!preview && <CookieConsent />}
+    {preview && <HomepageVisualEditing />}
     <div id="cart-toast" class="toast" role="status" aria-live="polite" hidden></div>
     <script>
       import '../scripts/cart';

@@ -5,7 +5,11 @@ import homepageDetails from '../data/homepage-details.json';
 import { legacyHeroHeading } from '../lib/hero-heading';
 import HomeSection from '../components/HomeSection.astro';
 import { homepage, products } from '../lib/catalog';
-const [home, catalog] = await Promise.all([homepage(), products()]);
+import {homepageField} from '../lib/homepage-editing';
+const preview = Boolean(Astro.locals.homepagePreview);
+const perspective = Astro.cookies.get('sanity_preview_perspective')?.value === 'published' ? 'published' : 'drafts';
+const [home, catalog] = await Promise.all([homepage(preview, perspective), products()]);
+const edit = (path: string) => homepageField(preview, home._id, path);
 const heroHeading =
   home.heroHeading ??
   legacyHeroHeading(
@@ -34,10 +38,10 @@ const featured = home.featuredProducts?.length
 <Layout title="Dietetyk, mama">
   <section class="hero container">
     <div class="hero-copy">
-      <p class="eyebrow" data-reveal>
+      <p class="eyebrow" data-reveal data-sanity={edit('heroEyebrow')}>
         {home.heroEyebrow ?? homepageDetails.heroEyebrow}
       </p>
-      <h1 data-reveal>
+      <h1 data-reveal data-sanity={edit('heroHeading')}>
         {heroHeading.map((block, index) => (
           <>
             {index > 0 && <br />}
@@ -54,7 +58,7 @@ const featured = home.featuredProducts?.length
           </>
         ))}
       </h1>
-      <p class="hero-description" data-reveal>
+      <p class="hero-description" data-reveal data-sanity={edit('heroDescription')}>
         {home.heroDescription ?? homepageDefaults.heroDescription}
       </p>
       <div class="flex flex-wrap gap-3 mt-8" data-reveal>
@@ -76,6 +80,7 @@ const featured = home.featuredProducts?.length
       <div class="hero-circle" data-parallax></div>
       <img
         class="hero-photo"
+        data-sanity={edit('heroImage')}
         src={home.heroImage || '/images/o-mnie/DSC7981.jpg'}
         alt={home.heroImageAlt ?? homepageDetails.heroImageAlt}
         width="1400"
@@ -84,7 +89,7 @@ const featured = home.featuredProducts?.length
       />
     </div>
   </section>
-  <div class="brand-strip">
+  <div class="brand-strip" data-sanity={edit('brandTopics')}>
     <div class="container">
       {(home.brandTopics ?? homepageDetails.brandTopics).map((topic, index) => <>
         {index > 0 && <b aria-hidden="true">✦</b>}

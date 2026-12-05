@@ -23,6 +23,7 @@ export interface Product {
   demo?: boolean;
 }
 export interface Section {
+  _key?: string;
   consentBefore?: string;
   consentAfter?: string;
   privacyLabel?: string;
@@ -56,6 +57,7 @@ export interface Section {
   image?: string;
 }
 export interface HomeContent {
+  _id?: string;
   heroEyebrow?: string;
   heroImageAlt?: string;
   brandTopics?: string[];

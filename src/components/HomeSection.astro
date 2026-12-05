@@ -3,13 +3,17 @@ import type { Section, Product, HomeContent } from '../lib/types';
 import { externalProductUrl } from '../lib/external-products';
 import homepageDetails from '../data/homepage-details.json';
 import { homepageDefaults } from '../data/homepage-defaults';
+import {stegaClean} from '@sanity/client/stega';
+import {homepageField} from '../lib/homepage-editing';
 interface Props {
   section: Section;
   products: Product[];
   home: HomeContent;
   hideCategoriesIntro?: boolean;
 }
-const { section, hideCategoriesIntro = false } = Astro.props;
+const { section, home, hideCategoriesIntro = false } = Astro.props;
+const preview = Boolean(Astro.locals.homepagePreview);
+const field = (name: string) => homepageField(preview, home._id, `sections[_key==${JSON.stringify(section._key || section.key)}].${name}`);
 const defaults = homepageDetails.sections[section.key as keyof typeof homepageDetails.sections];
 const s: Section = { ...homepageDefaults.sections.find(item => item.key === section.key), ...section };
 const defaultAbout = homepageDefaults.sections.find((section) => section.key === 'about')!;
@@ -20,8 +24,8 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
   <section class="section container split" id="filozofia">
     <div data-reveal>
       <p class="eyebrow">{s.subtitle || 'Moja filozofia'}</p>
-      <h2>
-        {s.title && s.title !== defaults?.title ? (
+      <h2 data-sanity={field('title')}>
+        {s.title && stegaClean(s.title) !== defaults?.title ? (
           s.title
         ) : (
           <>
@@ -61,7 +65,7 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
     <div class="container split">
       <div class="about-images" data-reveal>
         <img
-          class="about-main"
+          class="about-main" data-sanity={field('image')}
           src={s.image || s.imagePath}
           alt={s.imageAlt}
           width="640"
@@ -71,7 +75,7 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
       </div>
       <div data-reveal>
         <p class="eyebrow">{s.subtitle || 'Poznaj mnie'}</p>
-        <h2>{s.title || 'Kim jestem'}</h2>
+        <h2 data-sanity={field('title')}>{s.title || 'Kim jestem'}</h2>
         <div class="intro muted">
           {(s.body ?? defaultAbout.body ?? '')
             .split(/\n\s*\n/)
@@ -108,8 +112,8 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
       <div class="section-heading" data-reveal>
         <div>
           <p class="eyebrow">{s.subtitle || 'W czym pomagam'}</p>
-          <h2>
-            {s.title && s.title !== defaults?.title ? (
+          <h2 data-sanity={field('title')}>
+            {s.title && stegaClean(s.title) !== defaults?.title ? (
               s.title
             ) : (
               <>
@@ -125,7 +129,7 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
         </div>
       </div>
     )}
-    <div class="category-grid">
+    <div class="category-grid" data-sanity={field('cards')}>
       {(s.cards ?? []).map(card => (
         <article class:list={['card category-card', { 'dark-card': card.dark }]} data-reveal>
           <div class="category-card-heading">
@@ -157,7 +161,7 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
       <div class="consultation-visual" aria-hidden="true">
         <div class="consultation-tablet">
           <div class="consultation-camera" />
-          <img src={s.image || s.imagePath} alt="" width="1291" height="1936" loading="lazy" />
+          <img data-sanity={field('image')} src={s.image || s.imagePath} alt="" width="1291" height="1936" loading="lazy" />
           <div class="consultation-screen-label">
             <span>{s.screenTitle}</span>
             <small>{s.screenSubtitle}</small>
@@ -189,8 +193,8 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
       </div>
       <div class="consultation-copy">
         <p class="eyebrow">{s.subtitle || 'Spotkajmy się online'}</p>
-        <h2>
-          {s.title && s.title !== defaults?.title ? (
+        <h2 data-sanity={field('title')}>
+          {s.title && stegaClean(s.title) !== defaults?.title ? (
             s.title
           ) : (
             <>
@@ -213,7 +217,7 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
   <section class="section bg-beige">
     <div class="container testimonials">
       <p class="eyebrow">{s.subtitle || 'Materiały edukacyjne'}</p>
-      <h2 data-reveal>{s.title ? s.title : <>Materiały edukacyjne</>}</h2>
+      <h2 data-reveal data-sanity={field('title')}>{s.title ? s.title : <>Materiały edukacyjne</>}</h2>
       <p class="intro muted photo-carousel-description">
         {s.body ?? (
           <>
@@ -222,7 +226,7 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
           </>
         )}
       </p>
-      <div class="photo-carousel-layout">
+      <div class="photo-carousel-layout" data-sanity={field('photos')}>
         <button class="btn btn-outline" data-photo-carousel="-1" aria-label="Poprzednie zdjęcie">
           ←
         </button>
@@ -252,8 +256,8 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
   <section class="section container split faq">
     <div data-reveal>
       <p class="eyebrow">{s.subtitle || 'Najczęstsze pytania'}</p>
-      <h2>
-        {s.title && s.title !== defaults?.title ? (
+      <h2 data-sanity={field('title')}>
+        {s.title && stegaClean(s.title) !== defaults?.title ? (
           s.title
         ) : (
           <>
@@ -287,8 +291,8 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
     <div class="newsletter-panel">
       <div class="newsletter-copy" data-reveal>
         <p class="eyebrow">{s.subtitle || 'Newsletter'}</p>
-        <h2 id="newsletter-title">
-          {s.title && s.title !== defaults?.title ? (
+        <h2 id="newsletter-title" data-sanity={field('title')}>
+          {s.title && stegaClean(s.title) !== defaults?.title ? (
             s.title
           ) : (
             <>Darmowa porcja wiedzy o zdrowiu i jedzeniu bez zbędnych restrykcji</>

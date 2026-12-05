@@ -1,5 +1,8 @@
 import { defineField } from 'sanity';
-const text = (name: string, title: string) => defineField({ name, title, type: 'string' });
+import {ImagePathInput} from './ImagePreviewInput';
+const text = (name: string, title: string) => defineField({ name, title, type: 'string',
+  ...(['imagePath', 'path'].includes(name) ? {components: {input: ImagePathInput}} : {}),
+});
 const multiline = (name: string, title: string) => defineField({ name, title, type: 'text', rows: 3 });
 const only = (keys: string[]) => ({ parent }: { parent?: { key?: string } }) => !keys.includes(parent?.key || '');
 const strings = (name: string, title: string) => defineField({ name, title, type: 'array', of: [{ type: 'string' }] });

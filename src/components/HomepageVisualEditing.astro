@@ -1,0 +1,38 @@
+---
+const perspective = Astro.cookies.get('sanity_preview_perspective')?.value === 'published' ? 'published' : 'drafts';
+---
+<a href="/api/draft-mode/disable" data-astro-reload class="preview-exit" data-perspective={perspective}>Zakończ podgląd</a>
+<script>
+  // Full SSR refresh keeps every Astro component in sync, including images and reordered sections.
+  if (document.querySelector('.preview-exit')) {
+    const {enableVisualEditing} = await import('@sanity/visual-editing');
+    let timer: ReturnType<typeof setTimeout>;
+    enableVisualEditing({
+      onPerspectiveChange(perspective) {
+        const next = perspective === 'published' ? 'published' : 'drafts';
+        if (next !== document.querySelector<HTMLElement>('.preview-exit')?.dataset.perspective) {
+          window.location.assign(`/api/draft-mode/perspective?perspective=${next}`);
+        }
+      },
+      refresh: async () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => window.location.reload(), 700);
+      },
+      history: {
+        subscribe(navigate) {
+          navigate({type: 'replace', url: '/'});
+          return () => {};
+        },
+        update(update) {
+          const target = new URL(update.url, window.location.origin);
+          if (target.origin === window.location.origin && target.pathname === '/' && target.href !== window.location.href) {
+            window.location.assign(target.href);
+          }
+        },
+      },
+    });
+  }
+</script>
+<style>
+  .preview-exit {position:fixed;bottom:12px;left:12px;z-index:10000;background:#48302f;color:white;padding:10px 16px;border-radius:8px;font:13px sans-serif;}
+</style>

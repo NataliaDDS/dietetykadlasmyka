@@ -1,8 +1,10 @@
 import { homepageExtraFields, homepageSectionFields } from './homepageFields';
 import {bookingSettingsType} from './bookingSettings'
 import {HeroHeadingInput, HeadingAccent} from './HeroHeadingInput'
+import {HeroImageInput} from './ImagePreviewInput'
 import {defineConfig, defineField, defineType} from 'sanity'
 import {structureTool} from 'sanity/structure'
+import {presentationTool, defineLocations} from 'sanity/presentation'
 import {OrdersTool} from './tools/OrdersTool'
 import {homepageDefaults} from '../src/data/homepage-defaults'
 
@@ -439,7 +441,7 @@ const types = [
       defineField({name: 'heroAccent', type: 'string', hidden: true}),
       ...homepageExtraFields,
       text('heroDescription', 'Hero — opis'),
-      image('heroImage', 'Hero — zdjęcie'),
+      defineField({name: 'heroImage', title: 'Hero — zdjęcie', type: 'image', options: {hotspot: true}, components: {input: HeroImageInput}}),
       optionalString('primaryLabel', 'Główny przycisk'),
       optionalString('primaryHref', 'Główny link'),
       optionalString('secondaryLabel', 'Drugi przycisk'),
@@ -545,6 +547,17 @@ export default defineConfig({
   auth: {loginMethod: 'token'},
   tools: [{name: 'zamowienia', title: 'Zamówienia', component: OrdersTool}],
   plugins: [
+    presentationTool({
+      title: 'Podgląd strony',
+      previewUrl: {
+        initial: process.env.SANITY_STUDIO_PREVIEW_URL || 'https://dietetykadlasmyka.pl/',
+        previewMode: {enable: '/api/draft-mode/enable'},
+      },
+      resolve: {
+        locations: {homepage: defineLocations({locations: [{title: 'Strona główna', href: '/'}]})},
+        mainDocuments: [{route: '/', filter: '_type == "homepage" && _id == "homepage"'}],
+      },
+    }),
     structureTool({
       structure: (structure) =>
         structure

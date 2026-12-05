@@ -34,6 +34,9 @@ export default defineConfig({
   },
   server: { host: '0.0.0.0', port: 4321 },
   vite: {
+    // Include preview helpers in the SSR release: SEOHOST deploys the built app,
+    // without reinstalling its managed node_modules directory on every upload.
+    ssr: {noExternal: [/^@sanity\/preview-url-secret/, /^@sanity\/visual-editing/, /^@sanity\/uuid/]},
     plugins: [tailwindcss()],
     server: { strictPort: true },
   },
