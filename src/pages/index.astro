@@ -1,10 +1,18 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { homepageDefaults } from '../data/homepage-defaults';
+import homepageDetails from '../data/homepage-details.json';
+import { legacyHeroHeading } from '../lib/hero-heading';
 import HomeSection from '../components/HomeSection.astro';
 import { homepage, products } from '../lib/catalog';
 const [home, catalog] = await Promise.all([homepage(), products()]);
-const sections = home.sections?.length
+const heroHeading =
+  home.heroHeading ??
+  legacyHeroHeading(
+    home.heroTitle ?? homepageDefaults.heroTitle,
+    home.heroAccent ?? homepageDefaults.heroAccent,
+  );
+const sections = home.sections
   ? home.sections
   : [
       'philosophy',
@@ -27,14 +35,24 @@ const featured = home.featuredProducts?.length
   <section class="hero container">
     <div class="hero-copy">
       <p class="eyebrow" data-reveal>
-        Dietetyk, mama
+        {home.heroEyebrow ?? homepageDetails.heroEyebrow}
       </p>
       <h1 data-reveal>
-        <span class="hero-title-lines">{home.heroTitle ?? homepageDefaults.heroTitle}</span>
-        <br />
-        <span class="color-accent txt-accent">
-          {home.heroAccent ?? homepageDefaults.heroAccent}
-        </span>
+        {heroHeading.map((block, index) => (
+          <>
+            {index > 0 && <br />}
+            {block.children.map((child) => (
+              <span
+                class:list={[
+                  'hero-title-lines',
+                  { 'color-accent txt-accent': child.marks?.includes('accent') },
+                ]}
+              >
+                {child.text}
+              </span>
+            ))}
+          </>
+        ))}
       </h1>
       <p class="hero-description" data-reveal>
         {home.heroDescription ?? homepageDefaults.heroDescription}
@@ -59,7 +77,7 @@ const featured = home.featuredProducts?.length
       <img
         class="hero-photo"
         src={home.heroImage || '/images/o-mnie/DSC7981.jpg'}
-        alt="Natalia, dietetyczka"
+        alt={home.heroImageAlt ?? homepageDetails.heroImageAlt}
         width="1400"
         height="2000"
         fetchpriority="high"
@@ -68,13 +86,10 @@ const featured = home.featuredProducts?.length
   </section>
   <div class="brand-strip">
     <div class="container">
-      <span>Dietoterapia dorosłych</span>
-      <b>✦</b>
-      <span>Rozszerzanie diety</span>
-      <b>✦</b>
-      <span>Żywienie dzieci</span>
-      <b>✦</b>
-      <span>Wsparcie żywieniowe w ciąży</span>
+      {(home.brandTopics ?? homepageDetails.brandTopics).map((topic, index) => <>
+        {index > 0 && <b aria-hidden="true">✦</b>}
+        <span>{topic}</span>
+      </>)}
       <b>✦</b>
     </div>
   </div>

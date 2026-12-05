@@ -1,6 +1,7 @@
 ---
 import type { Section, Product, HomeContent } from '../lib/types';
 import { externalProductUrl } from '../lib/external-products';
+import homepageDetails from '../data/homepage-details.json';
 import { homepageDefaults } from '../data/homepage-defaults';
 interface Props {
   section: Section;
@@ -8,32 +9,11 @@ interface Props {
   home: HomeContent;
   hideCategoriesIntro?: boolean;
 }
-const { section: s, hideCategoriesIntro = false } = Astro.props;
+const { section, hideCategoriesIntro = false } = Astro.props;
+const defaults = homepageDetails.sections[section.key as keyof typeof homepageDetails.sections];
+const s: Section = { ...homepageDefaults.sections.find(item => item.key === section.key), ...section };
 const defaultAbout = homepageDefaults.sections.find((section) => section.key === 'about')!;
-const recipePhotos = [
-  { src: '/images/img2112.jpeg', alt: 'Zdrowa inspiracja na posiłek' },
-  { src: '/images/IMG_7344.png', alt: 'Domowy, pełnowartościowy posiłek' },
-  { src: '/images/IMG_7423.png', alt: 'Kolorowy zdrowy posiłek' },
-  { src: '/images/img54.jpeg', alt: 'Pożywny posiłek na co dzień' },
-];
-const features = [
-  [
-    'Poznaję Twoją sytuację',
-    'Przed konsultacją proszę Cię o wyniki badań, wypełnioną ankietę żywieniowo-zdrowotną, dzienniczek żywieniowy i krótkie informacje o Twoich nawykach oraz trudnościach. Wszystko po to, żeby lepiej poznać Twoje potrzeby.',
-  ],
-  [
-    'Analizuję i wyciągam wnioski',
-    'Zapoznaję się z przesłanymi materiałami, przyglądam się Twojemu sposobowi odżywiania i potrzebom. Dzięki temu nie tracimy czasu na poznawanie podstaw dopiero podczas spotkania.',
-  ],
-  [
-    'Rozmawiamy i szukamy rozwiązań',
-    'Omawiamy najważniejsze kwestie, wyjaśniam Ci, co warto zmienić i dlaczego. Otrzymujesz konkretne wskazówki dopasowane do swojej sytuacji.',
-  ],
-  [
-    'Wiesz, co robić dalej',
-    'Wychodzisz z jasnym planem działania i zaleceniami, które pomogą Ci zadbać o zdrowie i dobre nawyki bez niepotrzebnej presji.',
-  ],
-];
+
 ---
 
 {s.key === 'philosophy' && (
@@ -41,7 +21,7 @@ const features = [
     <div data-reveal>
       <p class="eyebrow">{s.subtitle || 'Moja filozofia'}</p>
       <h2>
-        {s.title ? (
+        {s.title && s.title !== defaults?.title ? (
           s.title
         ) : (
           <>
@@ -64,7 +44,7 @@ const features = [
       </div>
     </div>
     <div class="md:mt-5">
-      {features.map(([title, body], i) => (
+      {(s.items ?? []).map(({title, body}, i) => (
         <div class="feature" data-reveal>
           <span>0{i + 1}</span>
           <div>
@@ -82,8 +62,8 @@ const features = [
       <div class="about-images" data-reveal>
         <img
           class="about-main"
-          src={s.image || '/images/o-mnie/_DSC8167.jpg'}
-          alt="Miska pożywnego śniadania z malinami i owocami"
+          src={s.image || s.imagePath}
+          alt={s.imageAlt}
           width="640"
           height="800"
           loading="lazy"
@@ -107,7 +87,7 @@ const features = [
             target="_blank"
             rel="noopener noreferrer"
           >
-            Zamów mój chleb <span>↗</span>
+            {s.breadLabel} <span>↗</span>
           </a>
           <a
             class="text-link"
@@ -115,7 +95,7 @@ const features = [
             target="_blank"
             rel="noopener noreferrer"
           >
-            Odwiedź mój Instagram <span>↗</span>
+            {s.instagramLabel} <span>↗</span>
           </a>
         </div>
       </div>
@@ -129,7 +109,7 @@ const features = [
         <div>
           <p class="eyebrow">{s.subtitle || 'W czym pomagam'}</p>
           <h2>
-            {s.title ? (
+            {s.title && s.title !== defaults?.title ? (
               s.title
             ) : (
               <>
@@ -146,169 +126,41 @@ const features = [
       </div>
     )}
     <div class="category-grid">
-      <article class="card category-card dark-card" data-reveal>
-        <div class="category-card-heading">
-          <p class="eyebrow">Kobiety w ciąży</p>
-          <h3>Dietoterapia kobiet w ciąży</h3>
-          <p class="category-description">
-            Wsparcie żywieniowe na każdym etapie ciąży, dobór celowanej suplementacji i modyfikacja
-            diety przy ewentualnych dolegliwościach lub wyzwaniach zdrowotnych.
-          </p>
-        </div>
-        <div class="category-offers">
-          <div class="category-offer">
-            <div>
-              <strong>Jednorazowa konsultacja</strong>
-              <small>Bez jadłospisu · 60 min</small>
-            </div>
-            <b>300 zł</b>
+      {(s.cards ?? []).map(card => (
+        <article class:list={['card category-card', { 'dark-card': card.dark }]} data-reveal>
+          <div class="category-card-heading">
+            <p class="eyebrow">{card.subtitle}</p>
+            <h3>{card.title}</h3>
+            <p class="category-description">{card.body}</p>
           </div>
-          <div class="category-offer">
-            <div>
-              <strong>Dostęp do aplikacji z przepisami</strong>
-              <small>Przepisy na 7 dni</small>
-            </div>
-            <b>469 zł</b>
+          <div class="category-offers">
+            {card.offers?.map(offer => <div class="category-offer">
+              <div><strong>{offer.title}</strong><small>{offer.detail}</small></div>
+              <b>{offer.price}</b>
+            </div>)}
+            {card.packageTitle && <div class="category-package">
+              <div class="category-package-heading"><strong>{card.packageTitle}</strong><b>{card.packagePrice}</b></div>
+              <ul>{card.packageItems?.map(item => <li>{item}</li>)}</ul>
+            </div>}
+            {card.linkHref && <a class="text-link" href={card.linkHref}>{card.linkLabel} <span>↗</span></a>}
           </div>
-          <div class="category-package">
-            <div class="category-package-heading">
-              <strong>Pakiet 2-miesięczny</strong>
-              <b>890 zł</b>
-            </div>
-            <ul>
-              <li>2 × videokonsultacja</li>
-              <li>Kontakt i wsparcie pomiędzy spotkaniami</li>
-              <li>Dostęp do paczki z przepisami na 14 dni</li>
-            </ul>
-          </div>
-        </div>
-        <button type="button" class="text-link category-cta" data-booking-open>
-          Umów konsultację <span>→</span>
-        </button>
-      </article>
-
-      <article class="card category-card" data-reveal>
-        <div class="category-card-heading">
-          <p class="eyebrow">Dzieci i rodzice</p>
-          <h3>Konsultacje dla rodziców</h3>
-          <p class="category-description">
-            Rozszerzanie diety u niemowląt, bilansowanie posiłków maluchów i wsparcie przy braku
-            apetytu.
-          </p>
-        </div>
-        <div class="category-offers">
-          <div class="category-offer">
-            <div>
-              <strong>Jednorazowa konsultacja</strong>
-              <small>45 min</small>
-            </div>
-            <b>200 zł</b>
-          </div>
-          <div class="category-offer">
-            <div>
-              <strong>Paczka przepisów na 7 dni</strong>
-              <small>Dostęp do aplikacji z przepisami</small>
-            </div>
-            <b>379 zł</b>
-          </div>
-          <a class="text-link" href="/ebooki">
-            Rozszerzanie diety BEZ STRESU (ebook) <span>↗</span>
-          </a>
-        </div>
-        <button type="button" class="text-link category-cta" data-booking-open>
-          Umów konsultację <span>→</span>
-        </button>
-      </article>
-
-      <article class="card category-card" data-reveal>
-        <div class="category-card-heading">
-          <p class="eyebrow">Oferta dla dorosłych</p>
-          <h3>Dietoterapia osób dorosłych</h3>
-          <p class="category-description">
-            Dietoterapia w zaburzeniach zdrowotnych, redukcja masy ciała, nauka komponowania
-            zbilansowanych posiłków, elastyczne podejście do diety.
-          </p>
-        </div>
-        <div class="category-offers">
-          <div class="category-offer">
-            <div>
-              <strong>Jednorazowa konsultacja</strong>
-              <small>Bez jadłospisu · 60 min</small>
-            </div>
-            <b>270 zł</b>
-          </div>
-          <div class="category-offer">
-            <div>
-              <strong>Konsultacja z jadłospisem</strong>
-              <small>Dostęp do aplikacji z przepisami na 7 dni</small>
-            </div>
-            <b>449 zł</b>
-          </div>
-          <div class="category-package">
-            <div class="category-package-heading">
-              <strong>Pakiet 2-miesięczny</strong>
-              <b>860 zł</b>
-            </div>
-            <ul>
-              <li>2 × videokonsultacja</li>
-              <li>Kontakt i wsparcie pomiędzy spotkaniami</li>
-              <li>Dostęp do paczki z przepisami na 14 dni</li>
-            </ul>
-          </div>
-        </div>
-        <button type="button" class="text-link category-cta" data-booking-open>
-          Umów konsultację <span>→</span>
-        </button>
-      </article>
+          <button type="button" class="text-link category-cta" data-booking-open>{card.buttonLabel} <span>→</span></button>
+        </article>
+      ))}
     </div>
   </section>
 )}
-<!-- 
-{s.key === 'steps' && (
-  <section class="section steps">
-    <div class="container">
-      <p class="eyebrow">{s.subtitle || 'Jak wygląda współpraca i wizyta'}</p>
-      <h2 data-reveal>{s.title || 'Prosty i wspierający proces.'}</h2>
-      <div class="steps-grid">
-        {[
-          [
-            'Przed wizytą',
-            'Wypełniasz szczegółowy formularz wywiadu żywieniowo-zdrowotnego i dzienniczek żywieniowy.',
-          ],
-          [
-            'Analiza dokumentów',
-            'Przed konsultacją analizuję Twój wywiad, dzienniczek oraz wyniki badań laboratoryjnych.',
-          ],
-          [
-            'Podczas konsultacji',
-            'Całe spotkanie przeznaczamy na omówienie Twoich dotychczasowych nawyków, edukację i odpowiedź na Twoje pytania.',
-          ],
-          [
-            'Zamiast sztywnego jadłospisu',
-            'Otrzymasz spersonalizowany zestaw wskazówek, modyfikacji Twoich ulubionych posiłków, propozycji zamienników oraz indywidualnie dobraną suplementację.',
-          ],
-        ].map(([title, body], i) => (
-          <div data-reveal>
-            <span>0{i + 1}</span>
-            <h3>{title}</h3>
-            <p>{body}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-)}
--->
+
 {s.key === 'products' && (
   <section class="section consultation-section" id="jak-pomagam">
     <div class="consultation-panel">
       <div class="consultation-visual" aria-hidden="true">
         <div class="consultation-tablet">
           <div class="consultation-camera" />
-          <img src="/images/o-mnie/_DSC7941.jpg" alt="" width="1291" height="1936" loading="lazy" />
+          <img src={s.image || s.imagePath} alt="" width="1291" height="1936" loading="lazy" />
           <div class="consultation-screen-label">
-            <span>Twoja Dietetyczka</span>
-            <small>Blisko Ciebie. Także online.</small>
+            <span>{s.screenTitle}</span>
+            <small>{s.screenSubtitle}</small>
           </div>
           <div class="consultation-call">
             <span>•••</span>
@@ -323,26 +175,22 @@ const features = [
             <div class="consultation-reminder">
               <div class="reminder-icon">◌</div>
               <div>
-                <small>KALENDARZ</small>
-                <strong>Zaplanowano na dziś</strong>
-                <span>Konsultacja online · 17:00</span>
+                <small>{s.reminderLabel}</small>
+                <strong>{s.reminderTitle}</strong>
+                <span>{s.reminderBody}</span>
               </div>
             </div>
           </div>
         </div>
         <div class="consultation-badge">
-          <strong>60</strong>
-          <span>
-            minut tylko
-            <br />
-            dla Ciebie
-          </span>
+          <strong>{s.badgeValue}</strong>
+          <span>{s.badgeLabel}</span>
         </div>
       </div>
       <div class="consultation-copy">
         <p class="eyebrow">{s.subtitle || 'Spotkajmy się online'}</p>
         <h2>
-          {s.title ? (
+          {s.title && s.title !== defaults?.title ? (
             s.title
           ) : (
             <>
@@ -353,13 +201,9 @@ const features = [
         <p class="consultation-lead">
           {s.body ?? <>To czas poświęcony w pełni Twoim potrzebom, zdrowiu i celom żywieniowym.</>}
         </p>
-        <ul class="consultation-benefits">
-          <li>60 minut spokojnej rozmowy i konkretnych rozwiązań</li>
-          <li>Spersonalizowane wskazówki, zamienniki i modyfikacje ulubionych posięk?w</li>
-          <li>Spotkanie online przez Google Meet — w wygodnym dla Ciebie miejscu</li>
-        </ul>
+        <ul class="consultation-benefits">{s.benefits?.map(benefit => <li>{benefit}</li>)}</ul>
         <button type="button" class="btn consultation-cta" data-booking-open>
-          Umów konsultację <span aria-hidden="true">→</span>
+          {s.buttonLabel} <span aria-hidden="true">→</span>
         </button>
       </div>
     </div>
@@ -383,9 +227,9 @@ const features = [
           ←
         </button>
         <div class="photo-carousel" tabindex="0" aria-label="Inspiracje kulinarne">
-          {recipePhotos.map((photo) => (
+          {(s.photos ?? []).map((photo) => (
             <figure class="photo-slide">
-              <img src={photo.src} alt={photo.alt} width="1200" height="1200" loading="lazy" />
+              <img src={photo.image || photo.path} alt={photo.alt} width="1200" height="1200" loading="lazy" />
             </figure>
           ))}
         </div>
@@ -395,11 +239,11 @@ const features = [
       </div>
       <a
         class="btn"
-        href="https://www.instagram.com/dietetyka_dla_smyka/"
+        href={s.linkHref}
         target="_blank"
         rel="noopener noreferrer"
       >
-        Zobacz na instagramie <span aria-hidden="true">↗</span>
+        {s.linkLabel} <span aria-hidden="true">↗</span>
       </a>
     </div>
   </section>
@@ -409,7 +253,7 @@ const features = [
     <div data-reveal>
       <p class="eyebrow">{s.subtitle || 'Najczęstsze pytania'}</p>
       <h2>
-        {s.title ? (
+        {s.title && s.title !== defaults?.title ? (
           s.title
         ) : (
           <>
@@ -421,33 +265,12 @@ const features = [
       <p class="intro muted">
         {s.body ?? <> Zawsze chętnie pomogę dobrać właściwy typ wsparcia. </>}
       </p>
-      <a href="/kontakt" class="text-link mt-8">
-        Przejdź do kontaktu <span>↗</span>
+      <a href={s.linkHref} class="text-link mt-8">
+        {s.linkLabel} <span>↗</span>
       </a>
     </div>
     <div>
-      {[
-        [
-          'Co otrzymam po konsultacji?',
-          'Zamiast sztywnego jadłospisu otrzymasz spersonalizowany zestaw wskazówek, modyfikacji Twoich ulubionych posiłków, propozycji zamienników oraz indywidualnie dobraną suplementację.',
-        ],
-        [
-          'Czy mogę zacząć bez dużych zmian?',
-          'Tak. Współpraca polega na małych, trwałych krokach, które łatwiej utrzymać w codzienności.',
-        ],
-        [
-          'Czy konsultacje są prowadzone online?',
-          'Tak. Konsultacja trwa 60 minut i odbywa się przez Google Meet. Link do dołączenia otrzymasz automatycznie w potwierdzeniu rezerwacji.',
-        ],
-        [
-          'Czy pomagasz w przypadku problemów zdrowotnych?',
-          'Wspieram w zakresie odżywiania i stylu życia, a w razie potrzeby współpracuję z innymi specjalistami.',
-        ],
-        [
-          'Czy mogę wrócić do Ciebie po pewnym czasie?',
-          'Oczywiście. Regularne wsparcie to ważny element utrwalania zdrowych nawyków i dbania o siebie.',
-        ],
-      ].map(([q, a]) => (
+      {(s.items ?? []).map(({title: q, body: a}) => (
         <details>
           <summary>
             {q}
@@ -465,7 +288,7 @@ const features = [
       <div class="newsletter-copy" data-reveal>
         <p class="eyebrow">{s.subtitle || 'Newsletter'}</p>
         <h2 id="newsletter-title">
-          {s.title ? (
+          {s.title && s.title !== defaults?.title ? (
             s.title
           ) : (
             <>Darmowa porcja wiedzy o zdrowiu i jedzeniu bez zbędnych restrykcji</>
@@ -485,7 +308,7 @@ const features = [
               required
               maxlength="80"
               autocomplete="given-name"
-              placeholder="Imię"
+              placeholder={s.namePlaceholder}
             />
           </label>
           <label class="field">
@@ -496,20 +319,19 @@ const features = [
               required
               maxlength="254"
               autocomplete="email"
-              placeholder="twoj@email.pl"
+              placeholder={s.emailPlaceholder}
             />
           </label>
         </div>
         <label class="check">
           <input name="consent" type="checkbox" required />
           <span>
-            Chcę otrzymywać wiadomości o zdrowych nawykach i aktualnych ofertach. Znam{' '}
-            <a href="/polityka-prywatnosci">politykę prywatności</a>. Mogę zrezygnować w każdej
-            chwili.
+            {s.consentBefore}{' '}
+            <a href={s.privacyHref}>{s.privacyLabel}</a>{s.consentAfter}
           </span>
         </label>
         <button class="btn newsletter-submit" type="submit">
-          Zapisuję się
+          {s.buttonLabel}
         </button>
         <p class="newsletter-message" role="status" data-form-message></p>
       </form>

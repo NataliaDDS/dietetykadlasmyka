@@ -1,4 +1,6 @@
+import { homepageExtraFields, homepageSectionFields } from './homepageFields';
 import {bookingSettingsType} from './bookingSettings'
+import {HeroHeadingInput, HeadingAccent} from './HeroHeadingInput'
 import {defineConfig, defineField, defineType} from 'sanity'
 import {structureTool} from 'sanity/structure'
 import {OrdersTool} from './tools/OrdersTool'
@@ -413,8 +415,29 @@ const types = [
     initialValue: homepageDefaults,
     fields: [
       optionalString('title', 'Nazwa dokumentu'),
-      text('heroTitle', 'Hero — nagłówek', 'Każda nowa linia będzie osobną linią nagłówka.'),
-      optionalString('heroAccent', 'Hero — wyróżniona linia'),
+      defineField({
+        name: 'heroHeading',
+        title: 'Hero — cały nagłówek',
+        type: 'array',
+        description:
+          'Cały nagłówek edytujesz tutaj. Shift+Enter wstawia nową linię. Zaznacz tekst i wybierz „Wyróżnienie”, aby nadać mu kolor i kursywę.',
+        components: {input: HeroHeadingInput},
+        of: [
+          {
+            type: 'block',
+            styles: [{title: 'Nagłówek', value: 'normal'}],
+            lists: [],
+            marks: {
+              decorators: [{title: 'Wyróżnienie', value: 'accent', component: HeadingAccent}],
+              annotations: [],
+            },
+          },
+        ],
+        validation: (rule) => rule.required().min(1),
+      }),
+      defineField({name: 'heroTitle', type: 'string', hidden: true}),
+      defineField({name: 'heroAccent', type: 'string', hidden: true}),
+      ...homepageExtraFields,
       text('heroDescription', 'Hero — opis'),
       image('heroImage', 'Hero — zdjęcie'),
       optionalString('primaryLabel', 'Główny przycisk'),
@@ -447,6 +470,7 @@ const types = [
                 validation: (rule) => rule.required(),
               }),
               optionalString('title', 'Nagłówek'),
+              ...homepageSectionFields,
               optionalString('subtitle', 'Etykieta'),
               text('body', 'Opis', 'W sekcji „Kim jestem” oddzielaj akapity pustą linią.'),
               defineField({
@@ -454,7 +478,7 @@ const types = [
                 title: 'Kim jestem — zdjęcie',
                 type: 'image',
                 options: {hotspot: true},
-                hidden: ({parent}) => parent?.key !== 'about',
+                hidden: ({parent}) => !['about', 'products'].includes(parent?.key),
               }),
               defineField({
                 name: 'breadHref',
@@ -475,12 +499,14 @@ const types = [
       }),
       defineField({
         name: 'featuredProducts',
+        hidden: true,
         title: 'Wyróżnione produkty',
         type: 'array',
         of: [{type: 'reference', to: [{type: 'product'}]}],
       }),
       defineField({
         name: 'testimonials',
+        hidden: true,
         title: 'Prawdziwe opinie (z prawem publikacji)',
         type: 'array',
         of: [

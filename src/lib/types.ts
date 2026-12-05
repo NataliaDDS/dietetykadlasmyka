@@ -23,6 +23,30 @@ export interface Product {
   demo?: boolean;
 }
 export interface Section {
+  consentBefore?: string;
+  consentAfter?: string;
+  privacyLabel?: string;
+  privacyHref?: string;
+  items?: { title: string; body: string }[];
+  cards?: { subtitle: string; title: string; body: string; dark?: boolean; offers?: { title: string; detail: string; price: string }[]; packageTitle?: string; packagePrice?: string; packageItems?: string[]; linkLabel?: string; linkHref?: string; buttonLabel?: string }[];
+  photos?: { image?: string; path?: string; alt: string }[];
+  benefits?: string[];
+  imagePath?: string;
+  imageAlt?: string;
+  breadLabel?: string;
+  instagramLabel?: string;
+  linkLabel?: string;
+  linkHref?: string;
+  buttonLabel?: string;
+  namePlaceholder?: string;
+  emailPlaceholder?: string;
+  screenTitle?: string;
+  screenSubtitle?: string;
+  reminderLabel?: string;
+  reminderTitle?: string;
+  reminderBody?: string;
+  badgeValue?: string;
+  badgeLabel?: string;
   key: string;
   breadHref?: string;
   instagramHref?: string;
@@ -32,6 +56,10 @@ export interface Section {
   image?: string;
 }
 export interface HomeContent {
+  heroEyebrow?: string;
+  heroImageAlt?: string;
+  brandTopics?: string[];
+  heroHeading?: import('./hero-heading').HeroHeadingBlock[];
   heroTitle?: string;
   heroAccent?: string;
   heroDescription?: string;

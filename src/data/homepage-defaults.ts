@@ -1,5 +1,9 @@
+import { legacyHeroHeading } from '../lib/hero-heading';
+import details from './homepage-details.json';
+import type { Section } from '../lib/types';
 // Shared initial values for Studio and frontend fallbacks.
-export const homepageDefaults = {
+const baseHomepageDefaults = {
+  heroHeading: legacyHeroHeading('Pomagam\nzaprzyjaźnić się', 'z jedzeniem'),
   title: 'Strona główna',
   heroTitle: 'Pomagam\nzaprzyjaźnić się',
   heroAccent: 'z jedzeniem',
@@ -44,4 +48,12 @@ export const homepageDefaults = {
       key: 'newsletter',
     },
   ],
+};
+export const homepageDefaults = {
+  ...details,
+  ...baseHomepageDefaults,
+  sections: baseHomepageDefaults.sections.map((section): Section & { _key: string } => ({
+    ...details.sections[section.key as keyof typeof details.sections],
+    ...section,
+  })),
 };

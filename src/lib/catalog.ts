@@ -20,7 +20,7 @@ export async function homepage(): Promise<HomeContent> {
   if (isDemo()) return {};
   return (
     (await getSanityClient(true).fetch(
-      `*[_type=="homepage"] | order((_id == "homepage") desc)[0]{...,"heroImage":heroImage.asset->url+"?auto=format&w=1200",sections[]{...,"image":image.asset->url+"?auto=format&w=1000"},featuredProducts[]->{${projection}}}`,
+      `*[_type=="homepage"] | order((_id == "homepage") desc)[0]{...,"heroImage":heroImage.asset->url+"?auto=format&w=1200",sections[]{...,"image":image.asset->url+"?auto=format&w=1000",photos[]{...,"image":image.asset->url+"?auto=format&w=1200"}},featuredProducts[]->{${projection}}}`,
     )) || {}
   );
 }

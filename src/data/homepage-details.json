@@ -1,0 +1,259 @@
+{
+  "heroEyebrow": "Dietetyk, mama",
+  "heroImageAlt": "Natalia, dietetyczka",
+  "brandTopics": [
+    "Dietoterapia dorosłych",
+    "Rozszerzanie diety",
+    "Żywienie dzieci",
+    "Wsparcie żywieniowe w ciąży"
+  ],
+  "sections": {
+    "philosophy": {
+      "title": "Najpierw poznaję Twoją historię. Potem szukamy najlepszych rozwiązań.",
+      "subtitle": "Moja filozofia",
+      "body": "Nie zaczynam od gotowego jadłospisu ani listy zakazów. Chcę wiedzieć, z czym się mierzysz, jak wygląda Twoje odżywianie i czego potrzebujesz. Dzięki temu nasze spotkanie ma konkretny cel, a Ty wychodzisz z wiedzą i wskazówkami, które możesz wykorzystać w praktyce.",
+      "items": [
+        {
+          "_key": "feature-0",
+          "title": "Poznaję Twoją sytuację",
+          "body": "Przed konsultacją proszę Cię o wyniki badań, wypełnioną ankietę żywieniowo-zdrowotną, dzienniczek żywieniowy i krótkie informacje o Twoich nawykach oraz trudnościach. Wszystko po to, żeby lepiej poznać Twoje potrzeby.",
+          "_type": "sectionItem"
+        },
+        {
+          "_key": "feature-1",
+          "title": "Analizuję i wyciągam wnioski",
+          "body": "Zapoznaję się z przesłanymi materiałami, przyglądam się Twojemu sposobowi odżywiania i potrzebom. Dzięki temu nie tracimy czasu na poznawanie podstaw dopiero podczas spotkania.",
+          "_type": "sectionItem"
+        },
+        {
+          "_key": "feature-2",
+          "title": "Rozmawiamy i szukamy rozwiązań",
+          "body": "Omawiamy najważniejsze kwestie, wyjaśniam Ci, co warto zmienić i dlaczego. Otrzymujesz konkretne wskazówki dopasowane do swojej sytuacji.",
+          "_type": "sectionItem"
+        },
+        {
+          "_key": "feature-3",
+          "title": "Wiesz, co robić dalej",
+          "body": "Wychodzisz z jasnym planem działania i zaleceniami, które pomogą Ci zadbać o zdrowie i dobre nawyki bez niepotrzebnej presji.",
+          "_type": "sectionItem"
+        }
+      ]
+    },
+    "about": {
+      "title": "Kim jestem",
+      "subtitle": "Poznaj mnie",
+      "breadLabel": "Zamów mój chleb",
+      "instagramLabel": "Odwiedź mój Instagram",
+      "imagePath": "/images/o-mnie/_DSC8167.jpg",
+      "imageAlt": "Miska pożywnego śniadania z malinami i owocami"
+    },
+    "categories": {
+      "title": "Wybierz wsparcie, które odpowiada Twoim potrzebom.",
+      "subtitle": "W czym pomagam",
+      "body": "Każdy plan powstaje z myślą o Tobie — Twoim rytmie, celach i codzienności.",
+      "cards": [
+        {
+          "_key": "card-0",
+          "subtitle": "Kobiety w ciąży",
+          "title": "Dietoterapia kobiet w ciąży",
+          "body": "Wsparcie żywieniowe na każdym etapie ciąży, dobór celowanej suplementacji i modyfikacja diety przy ewentualnych dolegliwościach lub wyzwaniach zdrowotnych.",
+          "dark": true,
+          "offers": [
+            {
+              "_key": "offer-0",
+              "title": "Jednorazowa konsultacja",
+              "detail": "Bez jadłospisu · 60 min",
+              "price": "300 zł",
+              "_type": "offerRow"
+            },
+            {
+              "_key": "offer-1",
+              "title": "Dostęp do aplikacji z przepisami",
+              "detail": "Przepisy na 7 dni",
+              "price": "469 zł",
+              "_type": "offerRow"
+            }
+          ],
+          "packageTitle": "Pakiet 2-miesięczny",
+          "packagePrice": "890 zł",
+          "packageItems": [
+            "2 × videokonsultacja",
+            "Kontakt i wsparcie pomiędzy spotkaniami",
+            "Dostęp do paczki z przepisami na 14 dni"
+          ],
+          "linkLabel": "",
+          "linkHref": "",
+          "buttonLabel": "Umów konsultację",
+          "_type": "offerCard"
+        },
+        {
+          "_key": "card-1",
+          "subtitle": "Dzieci i rodzice",
+          "title": "Konsultacje dla rodziców",
+          "body": "Rozszerzanie diety u niemowląt, bilansowanie posiłków maluchów i wsparcie przy braku apetytu.",
+          "dark": false,
+          "offers": [
+            {
+              "_key": "offer-0",
+              "title": "Jednorazowa konsultacja",
+              "detail": "45 min",
+              "price": "200 zł",
+              "_type": "offerRow"
+            },
+            {
+              "_key": "offer-1",
+              "title": "Paczka przepisów na 7 dni",
+              "detail": "Dostęp do aplikacji z przepisami",
+              "price": "379 zł",
+              "_type": "offerRow"
+            }
+          ],
+          "packageTitle": "",
+          "packagePrice": "",
+          "packageItems": [],
+          "linkLabel": "Rozszerzanie diety BEZ STRESU (ebook)",
+          "linkHref": "/ebooki",
+          "buttonLabel": "Umów konsultację",
+          "_type": "offerCard"
+        },
+        {
+          "_key": "card-2",
+          "subtitle": "Oferta dla dorosłych",
+          "title": "Dietoterapia osób dorosłych",
+          "body": "Dietoterapia w zaburzeniach zdrowotnych, redukcja masy ciała, nauka komponowania zbilansowanych posiłków, elastyczne podejście do diety.",
+          "dark": false,
+          "offers": [
+            {
+              "_key": "offer-0",
+              "title": "Jednorazowa konsultacja",
+              "detail": "Bez jadłospisu · 60 min",
+              "price": "270 zł",
+              "_type": "offerRow"
+            },
+            {
+              "_key": "offer-1",
+              "title": "Konsultacja z jadłospisem",
+              "detail": "Dostęp do aplikacji z przepisami na 7 dni",
+              "price": "449 zł",
+              "_type": "offerRow"
+            }
+          ],
+          "packageTitle": "Pakiet 2-miesięczny",
+          "packagePrice": "860 zł",
+          "packageItems": [
+            "2 × videokonsultacja",
+            "Kontakt i wsparcie pomiędzy spotkaniami",
+            "Dostęp do paczki z przepisami na 14 dni"
+          ],
+          "linkLabel": "",
+          "linkHref": "",
+          "buttonLabel": "Umów konsultację",
+          "_type": "offerCard"
+        }
+      ]
+    },
+    "products": {
+      "title": "Konsultacja dietetyczna online",
+      "subtitle": "Spotkajmy się online",
+      "body": "To czas poświęcony w pełni Twoim potrzebom, zdrowiu i celom żywieniowym.",
+      "benefits": [
+        "60 minut spokojnej rozmowy i konkretnych rozwiązań",
+        "Spersonalizowane wskazówki, zamienniki i modyfikacje ulubionych posiłków",
+        "Spotkanie online przez Google Meet — w wygodnym dla Ciebie miejscu"
+      ],
+      "buttonLabel": "Umów konsultację",
+      "screenTitle": "Twoja Dietetyczka",
+      "screenSubtitle": "Blisko Ciebie. Także online.",
+      "badgeValue": "60",
+      "badgeLabel": "minut tylko dla Ciebie",
+      "reminderLabel": "KALENDARZ",
+      "reminderTitle": "Zaplanowano na dziś",
+      "reminderBody": "Konsultacja online · 17:00",
+      "imagePath": "/images/o-mnie/_DSC7941.jpg"
+    },
+    "testimonials": {
+      "title": "Materiały edukacyjne",
+      "subtitle": "Materiały edukacyjne",
+      "body": "Każdego dnia na moim Instagramie znajdziesz porady dietetyczne oraz wsparcie dla rodziców.",
+      "photos": [
+        {
+          "_key": "photo-0",
+          "path": "/images/img2112.jpeg",
+          "alt": "Zdrowa inspiracja na posiłek",
+          "_type": "carouselPhoto"
+        },
+        {
+          "_key": "photo-1",
+          "path": "/images/IMG_7344.png",
+          "alt": "Domowy, pełnowartościowy posiłek",
+          "_type": "carouselPhoto"
+        },
+        {
+          "_key": "photo-2",
+          "path": "/images/IMG_7423.png",
+          "alt": "Kolorowy zdrowy posiłek",
+          "_type": "carouselPhoto"
+        },
+        {
+          "_key": "photo-3",
+          "path": "/images/img54.jpeg",
+          "alt": "Pożywny posiłek na co dzień",
+          "_type": "carouselPhoto"
+        }
+      ],
+      "linkHref": "https://www.instagram.com/dietetyka_dla_smyka/",
+      "linkLabel": "Zobacz na instagramie"
+    },
+    "faq": {
+      "title": "Masz pytania? Chętnie odpowiem.",
+      "subtitle": "Najczęstsze pytania",
+      "body": "Zawsze chętnie pomogę dobrać właściwy typ wsparcia.",
+      "items": [
+        {
+          "_key": "faq-0",
+          "title": "Co otrzymam po konsultacji?",
+          "body": "Zamiast sztywnego jadłospisu otrzymasz spersonalizowany zestaw wskazówek, modyfikacji Twoich ulubionych posiłków, propozycji zamienników oraz indywidualnie dobraną suplementację.",
+          "_type": "sectionItem"
+        },
+        {
+          "_key": "faq-1",
+          "title": "Czy mogę zacząć bez dużych zmian?",
+          "body": "Tak. Współpraca polega na małych, trwałych krokach, które łatwiej utrzymać w codzienności.",
+          "_type": "sectionItem"
+        },
+        {
+          "_key": "faq-2",
+          "title": "Czy konsultacje są prowadzone online?",
+          "body": "Tak. Konsultacja trwa 60 minut i odbywa się przez Google Meet. Link do dołączenia otrzymasz automatycznie w potwierdzeniu rezerwacji.",
+          "_type": "sectionItem"
+        },
+        {
+          "_key": "faq-3",
+          "title": "Czy pomagasz w przypadku problemów zdrowotnych?",
+          "body": "Wspieram w zakresie odżywiania i stylu życia, a w razie potrzeby współpracuję z innymi specjalistami.",
+          "_type": "sectionItem"
+        },
+        {
+          "_key": "faq-4",
+          "title": "Czy mogę wrócić do Ciebie po pewnym czasie?",
+          "body": "Oczywiście. Regularne wsparcie to ważny element utrwalania zdrowych nawyków i dbania o siebie.",
+          "_type": "sectionItem"
+        }
+      ],
+      "linkHref": "/kontakt",
+      "linkLabel": "Przejdź do kontaktu"
+    },
+    "newsletter": {
+      "title": "Darmowa porcja wiedzy o zdrowiu i jedzeniu bez zbędnych restrykcji",
+      "subtitle": "Newsletter",
+      "body": "Darmowa porcja wiedzy, która pomoże Ci lepiej zadbać o zdrowie, wyniki badań i relację z jedzeniem.",
+      "namePlaceholder": "Imię",
+      "emailPlaceholder": "twoj@email.pl",
+      "buttonLabel": "Zapisuję się",
+      "consentBefore": "Chcę otrzymywać wiadomości o zdrowych nawykach i aktualnych ofertach. Znam",
+      "privacyLabel": "politykę prywatności",
+      "privacyHref": "/polityka-prywatnosci",
+      "consentAfter": ". Mogę zrezygnować w każdej chwili."
+    }
+  }
+}
