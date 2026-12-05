@@ -3,6 +3,8 @@ import {env} from './env';
 
 export const previewCookie = 'sanity_homepage_preview';
 export const studioOrigin = 'https://dietetyka-dla-smyka.sanity.studio';
+// Dashboard wraps Studio in an additional iframe; CSP checks every ancestor.
+export const previewFramePolicy = `frame-ancestors 'self' ${studioOrigin} https://sanity.io https://*.sanity.io http://localhost:3333`;
 export const previewMaxAge = 60 * 60;
 export function previewToken() {
   return env('SANITY_READ_TOKEN');

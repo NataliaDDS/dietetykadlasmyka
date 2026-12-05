@@ -1,7 +1,7 @@
 import { defineMiddleware } from 'astro:middleware';
 import { session } from './lib/server/security';
 import { usesSanityOrders } from './lib/server/shop-storage';
-import {isHomepagePreview, previewCookie, studioOrigin} from './lib/server/homepage-preview';
+import {isHomepagePreview, previewCookie, previewFramePolicy} from './lib/server/homepage-preview';
 export const onRequest = defineMiddleware(async (context, next) => {
   const preview = context.url.pathname === '/' && isHomepagePreview(context.cookies.get(previewCookie)?.value);
   context.locals.homepagePreview = preview;
@@ -22,7 +22,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const presentationRoute = context.url.pathname === '/' || context.url.pathname.startsWith('/api/draft-mode/');
   if (presentationRoute) {
     response.headers.delete('X-Frame-Options');
-    response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${studioOrigin} http://localhost:3333`);
+    response.headers.set('Content-Security-Policy', previewFramePolicy);
   } else response.headers.set('X-Frame-Options', 'DENY');
   response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   if (preview) {
