@@ -68,7 +68,7 @@
             },
             {
               "_key": "offer-1",
-              "title": "Dostęp do aplikacji z przepisami",
+              "title": "Konsultacja z jadłospisem, dostęp do paczki z przepisami",
               "detail": "Przepisy na 7 dni",
               "price": "469 zł",
               "_type": "offerRow"
@@ -102,7 +102,7 @@
             },
             {
               "_key": "offer-1",
-              "title": "Paczka przepisów na 7 dni",
+              "title": "Konsultacja z jadłospisem, dostęp do paczki z przepisami",
               "detail": "Dostęp do aplikacji z przepisami",
               "price": "379 zł",
               "_type": "offerRow"
@@ -132,7 +132,7 @@
             },
             {
               "_key": "offer-1",
-              "title": "Konsultacja z jadłospisem",
+              "title": "Konsultacja z jadłospisem, dostęp do paczki z przepisami",
               "detail": "Dostęp do aplikacji z przepisami na 7 dni",
               "price": "449 zł",
               "_type": "offerRow"
@@ -173,7 +173,7 @@
     },
     "testimonials": {
       "title": "Materiały edukacyjne",
-      "subtitle": "Materiały edukacyjne",
+      "subtitle": "NA CO DZIEŃ",
       "body": "Każdego dnia na moim Instagramie znajdziesz porady dietetyczne oraz wsparcie dla rodziców.",
       "photos": [
         {
@@ -244,9 +244,9 @@
       "linkLabel": "Przejdź do kontaktu"
     },
     "newsletter": {
-      "title": "Darmowa porcja wiedzy o zdrowiu i jedzeniu bez zbędnych restrykcji",
+      "title": "Darmowa porcja wiedzy o zdrowiu i jedzeniu - prosto na twoją skrzynkę",
       "subtitle": "Newsletter",
-      "body": "Darmowa porcja wiedzy, która pomoże Ci lepiej zadbać o zdrowie, wyniki badań i relację z jedzeniem.",
+      "body": "Zapisz się po praktyczne wskazówki i proste przepisy które łatwo wdrożyć w codziennym życiu.",
       "namePlaceholder": "Imię",
       "emailPlaceholder": "twoj@email.pl",
       "buttonLabel": "Zapisuję się",

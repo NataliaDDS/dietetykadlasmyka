@@ -16,6 +16,18 @@ const preview = Boolean(Astro.locals.homepagePreview);
 const field = (name: string) => homepageField(preview, home._id, `sections[_key==${JSON.stringify(section._key || section.key)}].${name}`);
 const defaults = homepageDetails.sections[section.key as keyof typeof homepageDetails.sections];
 const s: Section = { ...homepageDefaults.sections.find(item => item.key === section.key), ...section };
+// Replace the previous published copy as well as local defaults, without changing custom CMS copy.
+if (s.key === 'newsletter') {
+  if (stegaClean(s.title || '') === 'Darmowa porcja wiedzy o zdrowiu i jedzeniu bez zbędnych restrykcji') s.title = homepageDetails.sections.newsletter.title;
+  if (stegaClean(s.body || '') === 'Darmowa porcja wiedzy, która pomoże Ci lepiej zadbać o zdrowie, wyniki badań i relację z jedzeniem.') s.body = homepageDetails.sections.newsletter.body;
+}
+if (s.key === 'testimonials' && stegaClean(s.subtitle || '') === 'Materiały edukacyjne') s.subtitle = 'NA CO DZIEŃ';
+if (s.key === 'categories') s.cards = s.cards?.map(card => ({
+  ...card,
+  offers: card.offers?.map((offer, index) => index === 1 ? {
+    ...offer, title: homepageDetails.sections.categories.cards[0].offers[1].title,
+  } : offer),
+}));
 const defaultAbout = homepageDefaults.sections.find((section) => section.key === 'about')!;
 
 ---
@@ -146,7 +158,10 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
               <div class="category-package-heading"><strong>{card.packageTitle}</strong><b>{card.packagePrice}</b></div>
               <ul>{card.packageItems?.map(item => <li>{item}</li>)}</ul>
             </div>}
-            {card.linkHref && <a class="text-link" href={card.linkHref}>{card.linkLabel} <span>↗</span></a>}
+            {card.linkHref && <div class="category-package">
+              <a class="text-link" href={card.linkHref}><strong>{card.linkLabel}</strong> <span>↗</span></a>
+              <p class="muted mt-3">Kompletny przewodnik</p>
+            </div>}
           </div>
           <button type="button" class="text-link category-cta" data-booking-open>{card.buttonLabel} <span>→</span></button>
         </article>
@@ -216,7 +231,7 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
 {s.key === 'testimonials' && (
   <section class="section bg-beige">
     <div class="container testimonials">
-      <p class="eyebrow">{s.subtitle || 'Materiały edukacyjne'}</p>
+      <p class="eyebrow">{s.subtitle || 'NA CO DZIEŃ'}</p>
       <h2 data-reveal data-sanity={field('title')}>{s.title ? s.title : <>Materiały edukacyjne</>}</h2>
       <p class="intro muted photo-carousel-description">
         {s.body ?? (
@@ -295,12 +310,12 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
           {s.title && stegaClean(s.title) !== defaults?.title ? (
             s.title
           ) : (
-            <>Darmowa porcja wiedzy o zdrowiu i jedzeniu bez zbędnych restrykcji</>
+            <>Darmowa porcja wiedzy o zdrowiu i jedzeniu - prosto na twoją skrzynkę</>
           )}
         </h2>
         <p class="newsletter-intro">
           {s.body ||
-            'Darmowa porcja wiedzy, która pomoże Ci lepiej zadbać o zdrowie, wyniki badań i relację z jedzeniem.'}
+            homepageDetails.sections.newsletter.body}
         </p>
       </div>
       <form id="newsletter-form" class="newsletter-form">

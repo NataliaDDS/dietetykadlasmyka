@@ -1,4 +1,5 @@
 ---
+import { breadNote } from '../data/product-copy';
 import Layout from '../layouts/Layout.astro';
 import ProductCard from './ProductCard.astro';
 import { products } from '../lib/catalog';
@@ -21,9 +22,8 @@ if (sort === 'price-desc') catalog.sort((a, b) => b.price - a.price);
 
 <Layout title={title}>
   <section class="container section">
-    <p class="eyebrow">Materiały edukacyjne | paczki przepisów</p>
     <h1>{title}</h1>
-    {type === 'physical' && <p class="intro muted">Pieczywo w wersji, która wspiera zdrowy rytm codzienności.</p>}
+    {type === 'physical' && <p class="intro muted">{breadNote}</p>}
     <div class="catalog-bar mb-6">
       <nav aria-label="Kategorie" class="flex flex-wrap gap-6">
         <a href="/sklep" aria-current={!type ? 'page' : undefined}>

@@ -1,4 +1,5 @@
 ---
+import { breadNote, isMothersGuide } from '../../data/product-copy';
 import Layout from '../../layouts/Layout.astro';
 import PortableText from '../../components/PortableText.astro';
 import ProductCard from '../../components/ProductCard.astro';
@@ -9,6 +10,7 @@ import { externalProductUrl } from '../../lib/external-products';
 const catalog = await products();
 const p = catalog.find((item) => item.slug === Astro.params.slug);
 if (!p) return Astro.redirect('/404');
+const comingSoon = isMothersGuide(p);
 const relatedProducts = catalog
   .filter((item) => item.active && item._id !== p._id && item.productType === p.productType)
   .sort((a, b) =>
@@ -28,7 +30,7 @@ const schema = {
     '@type': 'Offer',
     price: (p.price / 100).toFixed(2),
     priceCurrency: 'PLN',
-    availability: p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    availability: !comingSoon && p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
     url: siteUrl() + '/produkt/' + p.slug,
   },
 };
@@ -78,11 +80,14 @@ const crumbs = {
         <p class="eyebrow product-category">
           {p.category || (p.productType === 'digital' ? 'Ebook · PDF' : 'Pieczywo')}
         </p>
-        <p class="intro muted">{p.shortDescription}</p>
+        <p class="intro muted">{comingSoon ? 'Kompletny przewodnik dla mam' : p.shortDescription}</p>
+        {p.productType === 'physical' && <p class="intro muted">{breadNote}</p>}
         <p class="text-2xl mt-8">
           {money(p.price)} <small class="text-xs muted">brutto</small>
         </p>
-        {externalUrl ? (
+        {comingSoon ? (
+          <p class="text-link mt-8">Już wkrótce</p>
+        ) : externalUrl ? (
           <a class="btn mt-8" href={externalUrl} target="_blank" rel="noopener noreferrer">
             Kup na edietella.pl <span>↗</span>
           </a>
@@ -153,7 +158,7 @@ const crumbs = {
     width: 100%;
     height: 100%;
     border-radius: 14px;
-    object-fit: cover;
+    object-fit: contain;
   }
   .related-products-grid {
     display: grid;
