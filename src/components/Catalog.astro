@@ -5,9 +5,11 @@ import ProductCard from './ProductCard.astro';
 import { products } from '../lib/catalog';
 interface Props {
   title: string;
+  eyebrow?: string;
+  description?: string;
   type?: 'digital' | 'physical';
 }
-const { title, type } = Astro.props;
+const { title, type, eyebrow, description } = Astro.props;
 let catalog = (await products()).filter((p) => !type || p.productType === type);
 const query = Astro.url.searchParams.get('q') || '';
 if (query)
@@ -22,7 +24,9 @@ if (sort === 'price-desc') catalog.sort((a, b) => b.price - a.price);
 
 <Layout title={title}>
   <section class="container section">
+    {eyebrow && <p class="eyebrow">{eyebrow}</p>}
     <h1>{title}</h1>
+    {description && <p class="intro muted">{description}</p>}
     {type === 'physical' && <p class="intro muted">{breadNote}</p>}
     <div class="catalog-bar mb-6">
       <nav aria-label="Kategorie" class="flex flex-wrap gap-6">
