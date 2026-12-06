@@ -38,13 +38,12 @@ const externalUrl = p.productType === 'physical' ? externalProductUrl(p.slug) : 
         <div class="tablet-camera" />
         <div class="tablet-screen">
           {demoImage ? (
-            <Image src={demoImage} alt="" width={400} height={400} loading="lazy" />
+            <Image src={demoImage} alt="" width={400} loading="lazy" />
           ) : (
             <Image
               src={p.image || '/images/cake-editorial.webp'}
               alt=""
-              width={400}
-              height={400}
+              inferSize
               loading="lazy"
             />
           )}
