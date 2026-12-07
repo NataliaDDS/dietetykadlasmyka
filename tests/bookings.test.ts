@@ -1,4 +1,8 @@
-vi.mock('../src/lib/server/booking-config-store', () => ({ readBookingConfiguration: async () => null }));
+vi.mock('../src/lib/server/booking-config-store', () => ({
+  readBookingConfiguration: async () => null,
+}));
+vi.mock('../src/lib/server/booking-email', () => ({ sendBookingConfirmation: vi.fn() }));
+import { sendBookingConfirmation } from '../src/lib/server/booking-email';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import {
@@ -22,6 +26,7 @@ const { privateKey, publicKey } = generateKeyPairSync('rsa', {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+  vi.clearAllMocks();
 });
 
 describe('rezerwacje konsultacji', () => {
@@ -94,6 +99,17 @@ describe('rezerwacje konsultacji', () => {
       }),
     );
     expect(result).toMatchObject({ date: dateKey, time: '10:00' });
+    expect(result.confirmationEmailSent).toBe(true);
+    expect(sendBookingConfirmation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: 'anna@example.test',
+        date: dateKey,
+        time: '10:00',
+        service: 'Konsultacja dietetyczna online',
+        durationMinutes: 60,
+        timeZone: 'Europe/Warsaw',
+      }),
+    );
     await expect(
       createBooking(
         bookingInputSchema.parse({
@@ -105,6 +121,28 @@ describe('rezerwacje konsultacji', () => {
         }),
       ),
     ).rejects.toMatchObject({ status: 409 });
+    expect(sendBookingConfirmation).toHaveBeenCalledTimes(1);
+    vi.mocked(sendBookingConfirmation).mockRejectedValueOnce(new Error('SMTP unavailable'));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const withoutEmail = await createBooking(
+      bookingInputSchema.parse({
+        date: dateKey,
+        time: '09:00',
+        name: 'Anna',
+        email: 'anna@example.test',
+        privacyAccepted: true,
+        service: 'intro',
+      }),
+    );
+    expect(withoutEmail.confirmationEmailSent).toBe(false);
+    expect(createdEventIds.has(withoutEmail.id)).toBe(true);
+    expect(sendBookingConfirmation).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        service: 'Bezpłatna rozmowa wstępna',
+        durationMinutes: 15,
+      }),
+    );
+    log.mockRestore();
   });
 
   it('ustawia domyślny harmonogram i normalizuje dni tygodnia', () => {

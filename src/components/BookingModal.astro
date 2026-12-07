@@ -811,13 +811,16 @@ const dayNames = settings.days
           service: selectedService,
         }),
       });
-      const result = (await response.json()) as { error?: string };
+      const result = (await response.json()) as { error?: string; confirmationEmailSent?: boolean };
       if (!response.ok) throw new Error(result.error || 'Nie udało się zarezerwować terminu.');
       bookingForm.hidden = true;
       if (timeSection) timeSection.hidden = true;
       bookingFeedback.textContent = '';
       if (bookingResult && bookingResultMessage && chosenDate) {
-        bookingResultMessage.textContent = `${formatDate(chosenDate)} o ${chosenTime}. Termin został zapisany w Kalendarzu Google.`;
+        const confirmation = result.confirmationEmailSent
+          ? 'Potwierdzenie wysłaliśmy na podany adres e-mail. Sprawdź również folder spam.'
+          : 'Termin jest zarezerwowany, ale nie udało się wysłać potwierdzenia e-mail. Zapisz datę i godzinę. Nie musisz ponownie rezerwować terminu.';
+        bookingResultMessage.textContent = `${formatDate(chosenDate)} o ${chosenTime}. ${confirmation}`;
         bookingResult.hidden = false;
         bookingResult.focus();
       }

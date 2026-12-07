@@ -42,6 +42,20 @@ Ten tryb nigdy nie przełącza się na token środowiskowy ani konto usługi prz
 
 ## Wdrożenie i połączenie
 
+### Potwierdzenia rezerwacji e-mail
+
+Po utworzeniu wydarzenia aplikacja wysyła klientowi potwierdzenie przez SMTP
+(usługa, data, godzina, strefa czasowa i czas trwania). Na serwerze ustaw
+`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_FROM` oraz, jeśli serwer wymaga
+logowania, `SMTP_USER` i `SMTP_PASSWORD`. Adres nadawcy powinien odbierać odpowiedzi klientów.
+Wysyłka jest wykonywana bezpośrednio, bez automatycznych ponowień.
+Awaria SMTP nie anuluje rezerwacji: formularz informuje o zapisanym terminie
+i nieudanej wysyłce, a log serwera zawiera identyfikator rezerwacji bez danych klienta.
+Przyjęcie wiadomości przez SMTP nie potwierdza jej doręczenia do skrzynki.
+Po wdrożeniu sprawdź doręczenie przy kontrolnej rezerwacji na własny adres.
+
+### Połączenie kalendarza
+
 1. Wdróż kod zwykłą procedurą projektu, ustaw zmienne na hostingu i zrestartuj Node.
 2. Otwórz https://dietetykadlasmyka.pl/api/google-calendar/connect.
 3. Wpisz GOOGLE_OAUTH_SETUP_KEY, kliknij Połącz z Google, zaloguj się jako

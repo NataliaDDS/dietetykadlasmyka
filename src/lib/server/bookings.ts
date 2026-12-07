@@ -4,6 +4,7 @@ import { env } from './env';
 import { createGoogleEvent, getGoogleBusy, GoogleCalendarError } from './google-calendar';
 import { HttpError } from './security';
 import { readBookingConfiguration } from './booking-config-store';
+import { sendBookingConfirmation } from './booking-email';
 
 export type BookingSettings = {
   timeZone: string;
@@ -333,5 +334,22 @@ export async function createBooking(input: z.infer<typeof bookingInputSchema>) {
     }
     throw error;
   }
-  return { id: eventId, date: input.date, time: input.time };
+  let confirmationEmailSent = false;
+  try {
+    await sendBookingConfirmation({
+      id: eventId,
+      name: input.name,
+      email: input.email,
+      date: input.date,
+      time: input.time,
+      timeZone: settings.timeZone,
+      service: service.label,
+      durationMinutes: duration,
+    });
+    confirmationEmailSent = true;
+  } catch {
+    // The calendar reservation remains valid even when SMTP fails.
+    console.error('Booking confirmation email failed', { bookingId: eventId });
+  }
+  return { id: eventId, date: input.date, time: input.time, confirmationEmailSent };
 }
