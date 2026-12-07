@@ -4,6 +4,8 @@ import { HttpError, json, limited } from '../../../../lib/server/security';
 import { checkTpayAuthentication } from '../../../../lib/server/tpay-auth-check';
 import { env } from '../../../../lib/server/env';
 import { onlinePaymentsAvailable } from '../../../../lib/server/payment-readiness';
+import { mailConfig, mailConfigured } from '../../../../lib/server/mail-config';
+import nodemailer from 'nodemailer';
 
 export const ALL: APIRoute = async ({ request }) => {
   let origin: string;
@@ -22,6 +24,18 @@ export const ALL: APIRoute = async ({ request }) => {
   try {
     const admin = await studioAdmin(request);
     await limited(`tpay-check:${admin.sanityUserId}`, 3, 60);
+    let mailConnection = 'not_configured';
+    if (mailConfigured()) {
+      const transport = nodemailer.createTransport(mailConfig().transport);
+      try {
+        await transport.verify();
+        mailConnection = 'authenticated';
+      } catch {
+        mailConnection = 'connection_failed';
+      } finally {
+        transport.close();
+      }
+    }
     return studioCors(
       json({
         ...(await checkTpayAuthentication()),
@@ -31,7 +45,8 @@ export const ALL: APIRoute = async ({ request }) => {
           merchantIdConfigured: Boolean(env('TPAY_MERCHANT_ID').trim()),
           securityCodeConfigured: Boolean(env('TPAY_SECURITY_CODE')),
           sanityStorage: env('SHOP_STORAGE', 'sanity') === 'sanity',
-          mailConfigured: Boolean(env('SMTP_HOST') && env('SMTP_FROM')),
+          mailConfigured: mailConfigured(),
+          mailConnection,
         },
       }),
       origin,

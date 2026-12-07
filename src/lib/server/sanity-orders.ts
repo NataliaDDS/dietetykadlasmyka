@@ -3,7 +3,8 @@ import type { SanityClient, SanityDocument, Transaction } from '@sanity/client';
 import { z } from 'zod';
 import { privateOrdersClient, retryConflict, seal, unseal } from './shop-storage';
 import { hash, HttpError, token } from './security';
-import { env, isDemo, required, siteUrl } from './env';
+import { env, isDemo, siteUrl } from './env';
+import { mailConfig } from './mail-config';
 import { products, contentPage, settings } from '../catalog';
 import { calculate } from './pricing';
 import type { CheckoutInput } from './checkout-input';
@@ -218,8 +219,7 @@ export function sanitySalesReady(method: CheckoutInput['paymentMethod']) {
     throw new HttpError(503, 'Sklep nie przyjmuje jeszcze zamówień online.');
   if (method === 'cod' && !cashOnDeliveryAvailable())
     throw new HttpError(503, 'Płatność za pobraniem nie jest obecnie dostępna.');
-  required('SMTP_HOST');
-  required('SMTP_FROM');
+  mailConfig();
 }
 export async function sanityCreateOrder(input: CheckoutInput) {
   sanitySalesReady(input.paymentMethod);

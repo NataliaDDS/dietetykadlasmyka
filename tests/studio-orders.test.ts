@@ -62,6 +62,7 @@ beforeAll(async () => {
   vi.stubEnv('APP_ENV', 'production');
   vi.stubEnv('DATABASE_URL', 'test');
   vi.stubEnv('SANITY_STUDIO_ORIGINS', origin);
+  vi.stubEnv('SANITY_PROJECT_ID', project.id);
   engine = new PGlite();
   database = drizzle(engine, { schema: t });
   state.db = database;

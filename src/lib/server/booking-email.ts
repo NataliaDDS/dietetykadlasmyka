@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
-import { env, required } from './env';
+import { env } from './env';
+import { mailConfig } from './mail-config';
 import { emailTemplate, escapeHtml } from './email';
 
 export async function sendBookingConfirmation(input: {
@@ -12,26 +13,14 @@ export async function sendBookingConfirmation(input: {
   service: string;
   durationMinutes: number;
 }) {
-  const host = env('SMTP_HOST', 'smtp.gmail.com');
-  const gmail = host === 'smtp.gmail.com';
-  const user = env('SMTP_USER', gmail ? 'dietetykadlasmyka@gmail.com' : '');
-  const from = env('SMTP_FROM', gmail ? `Natalia Dworzyńska <${user}>` : '');
-  if (!from) throw new Error('Brak konfiguracji: SMTP_FROM');
-  const transport = nodemailer.createTransport({
-    host,
-    port: Number(env('SMTP_PORT', gmail ? '465' : '587')),
-    secure: env('SMTP_SECURE', gmail ? 'true' : 'false') === 'true',
-    auth: user ? { user, pass: required('SMTP_PASSWORD') } : undefined,
-    connectionTimeout: 5000,
-    greetingTimeout: 5000,
-    socketTimeout: 8000,
-  });
+  const config = mailConfig();
+  const transport = nodemailer.createTransport(config.transport);
   const date = input.date.split('-').reverse().join('.');
   const subject = 'Potwierdzenie rezerwacji — Dietetyka dla Smyka';
   const text = `Dzień dobry, ${input.name}!\n\nPotwierdzamy rezerwację: ${input.service}.\nTermin: ${date}, godz. ${input.time} (${input.timeZone}).\nCzas trwania: ${input.durationMinutes} min.\n\nW razie pytań lub potrzeby zmiany terminu odpowiedz na tę wiadomość.\n\nNatalia Dworzyńska\nDietetyka dla Smyka`;
   try {
     const result = await transport.sendMail({
-      from,
+      from: config.from,
       to: input.email,
       subject,
       text,

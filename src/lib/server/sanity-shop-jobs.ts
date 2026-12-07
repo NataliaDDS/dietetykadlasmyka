@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import { privateOrdersClient, conflict, unseal } from './shop-storage';
-import { env, required } from './env';
+import { env } from './env';
+import { mailConfig } from './mail-config';
 import { hash, HttpError } from './security';
 import type { SanityDocument } from '@sanity/client';
 import type { ShopMail, MailPayload } from './sanity-orders';
@@ -40,17 +41,8 @@ export async function processSanityOutbox() {
     { now: timestamp },
   );
   if (!ids.length) return 0;
-  const transport = nodemailer.createTransport({
-    host: required('SMTP_HOST'),
-    port: Number(env('SMTP_PORT', '587')),
-    secure: env('SMTP_SECURE') === 'true',
-    auth: env('SMTP_USER')
-      ? { user: env('SMTP_USER'), pass: required('SMTP_PASSWORD') }
-      : undefined,
-    connectionTimeout: 5000,
-    greetingTimeout: 5000,
-    socketTimeout: 8000,
-  });
+  const config = mailConfig();
+  const transport = nodemailer.createTransport(config.transport);
   let count = 0;
   const started = Date.now();
   try {
@@ -76,7 +68,7 @@ export async function processSanityOutbox() {
       const payload = unseal<MailPayload>(leased.payload, id);
       try {
         await transport.sendMail({
-          from: required('SMTP_FROM'),
+          from: config.from,
           ...payload,
           messageId: `<${id}@${env('MAIL_MESSAGE_DOMAIN', 'dietetykadlasmyka.pl')}>`,
         });
