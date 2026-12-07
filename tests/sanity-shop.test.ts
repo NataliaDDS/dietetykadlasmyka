@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   catalog: [] as unknown[],
   sendMail: vi.fn(),
   createTpay: vi.fn(),
+  company: {} as { email?: string; companyName?: string },
 }));
 vi.mock('../src/lib/server/tpay', async (original) => ({
   ...(await original<typeof import('../src/lib/server/tpay')>()),
@@ -24,7 +25,7 @@ vi.mock('../src/lib/server/db', () => ({
 vi.mock('../src/lib/catalog', () => ({
   products: async () => state.catalog,
   contentPage: async () => ({ content: [{}] }),
-  settings: async () => ({ email: 'shop@example.test', companyName: 'Shop' }),
+  settings: async () => state.company,
 }));
 import { seal, unseal, privateOrdersClient } from '../src/lib/server/shop-storage';
 import {
@@ -113,13 +114,12 @@ const input = () => ({
 const idFor = (key: string) => `order.${hash(key)}`;
 beforeEach(() => {
   state.sendMail.mockReset().mockResolvedValue({});
-  state.createTpay
-    .mockReset()
-    .mockResolvedValue({
-      transactionId: '01TEST',
-      title: 'TR-TEST',
-      url: 'https://secure.tpay.com/test',
-    });
+  state.company = { email: 'shop@example.test', companyName: 'Shop' };
+  state.createTpay.mockReset().mockResolvedValue({
+    transactionId: '01TEST',
+    title: 'TR-TEST',
+    url: 'https://secure.tpay.com/test',
+  });
   vi.stubEnv('TPAY_CLIENT_ID', '');
   vi.stubEnv('TPAY_CLIENT_SECRET', '');
   vi.stubEnv('TPAY_MERCHANT_ID', '');
@@ -222,6 +222,15 @@ describe('private Sanity commerce without PostgreSQL', () => {
     paid: 1000,
     status: 'true',
     environment: 'production',
+  });
+  it('uses the existing static seller data when the CMS settings document is absent', async () => {
+    const data = enableEbookPayments();
+    state.company = {};
+    expect((await sanityCreateOrder(data)).redirect).toBe('https://secure.tpay.com/test');
+    const id = idFor(data.idempotencyKey);
+    const order = docs.get(id) as unknown as ShopOrder;
+    expect(unseal<string>(order.agreement!, id)).toContain('Natalia Dworzyńska');
+    expect(unseal<string>(order.agreement!, id)).toContain('Batalionów Chłopskich 7');
   });
   it('creates one payment for duplicate checkout, issues one grant and paid email for duplicate webhooks', async () => {
     const data = enableEbookPayments();

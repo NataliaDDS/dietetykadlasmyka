@@ -6,6 +6,7 @@ import { hash, HttpError, token } from './security';
 import { env, isDemo, siteUrl } from './env';
 import { mailConfig } from './mail-config';
 import { products, contentPage, settings } from '../catalog';
+import { business } from '../business';
 import { calculate } from './pricing';
 import type { CheckoutInput } from './checkout-input';
 import type { Product } from '../types';
@@ -250,12 +251,14 @@ export async function sanityCreateOrder(input: CheckoutInput) {
     contentPage('polityka-prywatnosci'),
     settings(),
   ]);
-  if (
-    !legal?.content?.length ||
-    !privacy?.content?.length ||
-    !company.email ||
-    !company.companyName
-  )
+  // This site also has an authoritative static seller record. A missing CMS
+  // settings document must not block checkout when that record is available.
+  const seller = {
+    name: company.companyName?.trim() || business.name,
+    email: company.email?.trim() || business.email,
+    address: company.address?.trim() || business.address,
+  };
+  if (!legal?.content?.length || !privacy?.content?.length)
     throw new HttpError(503, 'Sklep jest w trakcie przygotowania.');
   const quote = calculate(input.items, catalog, input.shippingMethod);
   if (input.paymentMethod === 'tpay' && (!quote.digital || quote.physical))
@@ -289,7 +292,7 @@ export async function sanityCreateOrder(input: CheckoutInput) {
     .join('\n\n');
   const agreement =
     input.paymentMethod === 'tpay'
-      ? `<h2>Potwierdzenie zamówienia</h2><p>Sprzedawca: ${escapeHtml(company.companyName)}, ${escapeHtml(company.email)}</p>` +
+      ? `<h2>Potwierdzenie zamówienia</h2><p>Sprzedawca: ${escapeHtml(seller.name)}, ${escapeHtml(seller.address)}, ${escapeHtml(seller.email)}</p>` +
         quote.lines
           .map(
             (line) =>
