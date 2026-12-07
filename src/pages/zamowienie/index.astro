@@ -89,13 +89,19 @@ import Layout from '../../layouts/Layout.astro';
         </fieldset>
         <fieldset id="payment-fields" class="checkout-section checkout-payment" hidden disabled>
           <legend>Płatność</legend>
-          <label class="check">
-            <input type="radio" name="paymentMethod" value="cod" checked />
-            <span>Gotówka przy odbiorze przesyłki</span>
+          <label class="payment-option">
+            <input type="radio" name="paymentMethod" value="cod" checked aria-labelledby="payment-cod-title" aria-describedby="payment-cod-description" />
+            <span>
+              <strong id="payment-cod-title">Gotówka przy odbiorze przesyłki</strong>
+              <span class="payment-description" id="payment-cod-description">Zapłacisz podczas odbioru zamówienia.</span>
+            </span>
           </label>
-          <label class="check">
-            <input type="radio" name="paymentMethod" value="tpay" />
-            <span>Płatność online przez Tpay</span>
+          <label class="payment-option">
+            <input type="radio" name="paymentMethod" value="tpay" aria-labelledby="payment-tpay-title" aria-describedby="payment-tpay-description" />
+            <span>
+              <strong id="payment-tpay-title">Płatność online przez Tpay</strong>
+              <span class="payment-description" id="payment-tpay-description">Po złożeniu zamówienia przejdziesz do płatności.</span>
+            </span>
           </label>
         </fieldset>
         <section class="checkout-section checkout-invoice">
@@ -288,6 +294,63 @@ import Layout from '../../layouts/Layout.astro';
   .checkout-invoice {
     padding-bottom: 0;
     border-bottom: 0;
+  }
+  .checkout-payment legend {
+    margin-bottom: 20px;
+  }
+  .payment-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--color-border-input);
+    border-radius: 8px;
+    background: var(--color-surface-raised);
+    cursor: pointer;
+  }
+  .payment-option + .payment-option {
+    margin-top: 12px;
+  }
+  .payment-option[hidden] + .payment-option {
+    margin-top: 0;
+  }
+  .payment-option:has(input:checked) {
+    border-color: var(--color-action);
+    box-shadow: inset 0 0 0 1px var(--color-action);
+    background: color-mix(in srgb, var(--color-action) 8%, var(--color-surface-raised));
+  }
+  .payment-option:hover {
+    border-color: var(--color-action);
+  }
+  .payment-option:has(input:focus-visible) {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+  .payment-option input[type='radio'] {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    margin: 3px 0 0;
+    padding: 0;
+    accent-color: var(--color-ink);
+    cursor: pointer;
+  }
+  .payment-option > span {
+    min-width: 0;
+  }
+  .payment-option strong {
+    display: block;
+    color: var(--color-ink);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .payment-description {
+    display: block;
+    margin-top: 4px;
+    color: var(--color-muted);
+    font-size: 12px;
+    line-height: 1.6;
   }
   .invoice-toggle {
     margin: 0;
