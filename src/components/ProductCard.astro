@@ -1,5 +1,4 @@
 ---
-import { isMothersGuide } from '../data/product-copy';
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { money, type Product } from '../lib/types';
@@ -14,7 +13,7 @@ interface Props {
   product: Product;
 }
 const { product: p } = Astro.props;
-const comingSoon = isMothersGuide(p);
+const outOfStock = p.productType === 'physical' && p.stock === 0;
 const demoImages: Record<string, ImageMetadata> = {
   '/images/IMG_5522.png': img5522,
   '/images/IMG_7254.png': img7254,
@@ -68,16 +67,14 @@ const externalUrl = p.productType === 'physical' ? externalProductUrl(p.slug) : 
     </h3>
     <span class="price">{money(p.price)}</span>
   </div>
-  <p class="muted text-sm mt-6 mb-5">{comingSoon ? 'Kompletny przewodnik dla mam' : p.shortDescription}</p>
-  {comingSoon ? (
-    <p class="text-link mt-6">Już wkrótce</p>
-  ) : externalUrl ? (
+  <p class="muted text-sm mt-6 mb-5">{p.shortDescription}</p>
+  {externalUrl ? (
     <a class="text-link mt-6" href={externalUrl} target="_blank" rel="noopener noreferrer">
       Kup na edietella.pl <span aria-hidden="true">↗</span>
     </a>
   ) : (
-    <button type="button" class="text-link mt-6" data-add={p._id} disabled={!p.active || p.stock === 0}>
-      {p.stock === 0 ? 'Niedostępny' : 'Dodaj do koszyka'} <span aria-hidden="true">+</span>
+    <button type="button" class="text-link mt-6" data-add={p._id} disabled={!p.active || outOfStock}>
+      {outOfStock ? 'Niedostępny' : 'Dodaj do koszyka'} <span aria-hidden="true">+</span>
     </button>
   )}
 </article>
