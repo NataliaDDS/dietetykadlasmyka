@@ -71,26 +71,28 @@ export async function quote(items = readCart(), shippingMethod?: string): Promis
   if (!response.ok) throw new Error(result.error);
   return result;
 }
-document.querySelectorAll<HTMLButtonElement>('[data-add]').forEach((button) =>
-  button.addEventListener('click', async () => {
-    button.disabled = true;
-    try {
-      const items = readCart();
-      const existing = items.find((i) => i.id === button.dataset.add);
-      if (existing) existing.quantity++;
-      else items.push({ id: button.dataset.add!, quantity: 1 });
-      const result = await quote(items);
-      if (result.lines.some((i) => i.productType === 'physical' && i.quantity > i.stock))
-        throw new Error('Nie ma tylu sztuk w magazynie.');
-      writeCart(items);
-      toast('Dodano do koszyka.');
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Nie udało się dodać produktu.');
-    } finally {
-      button.disabled = false;
-    }
-  }),
-);
+function bindAddButtons() {
+  document.querySelectorAll<HTMLButtonElement>('[data-add]').forEach((button) =>
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        const items = readCart();
+        const existing = items.find((i) => i.id === button.dataset.add);
+        if (existing) existing.quantity++;
+        else items.push({ id: button.dataset.add!, quantity: 1 });
+        const result = await quote(items);
+        if (result.lines.some((i) => i.productType === 'physical' && i.quantity > i.stock))
+          throw new Error('Nie ma tylu sztuk w magazynie.');
+        writeCart(items);
+        toast('Dodano do koszyka.');
+      } catch (e) {
+        toast(e instanceof Error ? e.message : 'Nie udało się dodać produktu.');
+      } finally {
+        button.disabled = false;
+      }
+    }),
+  );
+}
 function element(tag: string, text?: string, className?: string) {
   const el = document.createElement(tag);
   if (text) el.textContent = text;
@@ -126,6 +128,7 @@ export async function renderCart() {
   root.setAttribute('aria-busy', 'true');
   try {
     const q = await quote();
+    if (!root.isConnected) return;
     if (total) total.hidden = false;
     if (itemCount) {
       const count = q.lines.reduce((sum, item) => sum + item.quantity, 0);
@@ -215,8 +218,17 @@ export async function renderCart() {
     root.setAttribute('aria-busy', 'false');
   }
 }
-updateCount();
-void renderCart();
+// Module scripts run once, while ClientRouter replaces the page body on navigation.
+const initializedPages = new WeakSet<HTMLElement>();
+function initializeCart() {
+  if (initializedPages.has(document.body)) return;
+  initializedPages.add(document.body);
+  bindAddButtons();
+  updateCount();
+  void renderCart();
+}
+initializeCart();
+document.addEventListener('astro:page-load', initializeCart);
 window.addEventListener('storage', () => {
   updateCount();
   void renderCart();
