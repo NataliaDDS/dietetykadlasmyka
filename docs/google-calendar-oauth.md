@@ -45,6 +45,9 @@ Ten tryb nigdy nie przełącza się na token środowiskowy ani konto usługi prz
 ### Potwierdzenia rezerwacji e-mail
 
 Po utworzeniu wydarzenia aplikacja wysyła klientowi potwierdzenie przez SMTP
+(domyślnie Gmail: `smtp.gmail.com:465`, TLS, nadawca `dietetykadlasmyka@gmail.com`).
+W tej konfiguracji wystarczy ustawić na serwerze `SMTP_PASSWORD` na hasło aplikacji Google.
+Pozostałe zmienne SMTP nadpisują ustawienia domyślne.
 (usługa, data, godzina, strefa czasowa i czas trwania). Na serwerze ustaw
 `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_FROM` oraz, jeśli serwer wymaga
 logowania, `SMTP_USER` i `SMTP_PASSWORD`. Adres nadawcy powinien odbierać odpowiedzi klientów.
