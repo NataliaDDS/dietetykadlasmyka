@@ -6,6 +6,11 @@ const state = vi.hoisted(() => ({
   client: {} as unknown,
   catalog: [] as unknown[],
   sendMail: vi.fn(),
+  createTpay: vi.fn(),
+}));
+vi.mock('../src/lib/server/tpay', async (original) => ({
+  ...(await original<typeof import('../src/lib/server/tpay')>()),
+  createTpayTransaction: state.createTpay,
 }));
 vi.mock('nodemailer', () => ({
   default: { createTransport: () => ({ sendMail: state.sendMail, close: vi.fn() }) },
@@ -29,6 +34,7 @@ import {
   sanityStock,
   sanityAdjustStock,
   sanityEntitlement,
+  sanityConfirmTpay,
 } from '../src/lib/server/sanity-orders';
 import { hash, token } from '../src/lib/server/security';
 import { sanityLimited, processSanityOutbox } from '../src/lib/server/sanity-shop-jobs';
@@ -107,6 +113,19 @@ const input = () => ({
 const idFor = (key: string) => `order.${hash(key)}`;
 beforeEach(() => {
   state.sendMail.mockReset().mockResolvedValue({});
+  state.createTpay
+    .mockReset()
+    .mockResolvedValue({
+      transactionId: '01TEST',
+      title: 'TR-TEST',
+      url: 'https://secure.tpay.com/test',
+    });
+  vi.stubEnv('TPAY_CLIENT_ID', '');
+  vi.stubEnv('TPAY_CLIENT_SECRET', '');
+  vi.stubEnv('TPAY_MERCHANT_ID', '');
+  vi.stubEnv('TPAY_ENVIRONMENT', 'production');
+  vi.stubEnv('SANITY_STUDIO_ORIGINS', 'https://dietetyka-dla-smyka.sanity.studio');
+  vi.stubEnv('SANITY_PROJECT_ID', 'fip0o8g2');
   docs = new Map();
   revision = 0;
   privateDataset = true;
@@ -178,6 +197,87 @@ afterEach(() => {
 });
 
 describe('private Sanity commerce without PostgreSQL', () => {
+  function enableEbookPayments() {
+    vi.stubEnv('TPAY_CLIENT_ID', 'test-id');
+    vi.stubEnv('TPAY_CLIENT_SECRET', 'test-secret');
+    vi.stubEnv('TPAY_MERCHANT_ID', '123');
+    state.catalog = [
+      {
+        _id: 'book',
+        name: 'Ebook',
+        sku: 'E1',
+        productType: 'digital',
+        price: 1000,
+        taxRate: 5,
+        active: true,
+        digitalFileUrl: 'https://cdn.sanity.io/files/project/dataset/ebook.pdf',
+      },
+    ];
+    return { ...input(), paymentMethod: 'tpay' as const, digitalConsent: true };
+  }
+  const notification = (orderId: string) => ({
+    orderId,
+    title: 'TR-TEST',
+    amount: 1000,
+    paid: 1000,
+    status: 'true',
+    environment: 'production',
+  });
+  it('creates one payment for duplicate checkout, issues one grant and paid email for duplicate webhooks', async () => {
+    const data = enableEbookPayments();
+    expect((await sanityCreateOrder(data)).redirect).toBe('https://secure.tpay.com/test');
+    expect((await sanityCreateOrder(data)).redirect).toBe('https://secure.tpay.com/test');
+    expect(state.createTpay).toHaveBeenCalledTimes(1);
+    const id = idFor(data.idempotencyKey);
+    expect((docs.get(id) as unknown as ShopOrder).entitlements).toHaveLength(0);
+    await Promise.all([sanityConfirmTpay(notification(id)), sanityConfirmTpay(notification(id))]);
+    const order = docs.get(id) as unknown as ShopOrder;
+    expect(order.status).toBe('paid');
+    expect(order.entitlements).toHaveLength(1);
+    const links = unseal<{ url: string }[]>(order.downloads!, id);
+    expect((await sanityEntitlement(links[0]!.url.split('/').pop()!)).active).toBe(true);
+    const mails = [...docs.values()].filter((d) => d._type === 'shopMail');
+    expect(mails).toHaveLength(2);
+    const paid = mails.find((d) => d._id === `mail.${hash(`${id}:paid`)}`)!;
+    expect(unseal<{ html: string }>(String(paid.payload), paid._id).html).toContain(
+      'Zaakceptowana zgoda',
+    );
+    await sanityConfirmTpay({ ...notification(id), status: 'chargeback' });
+    await sanityConfirmTpay(notification(id));
+    expect(docs.get(id)!.status).toBe('cancelled');
+    await expect(sanityEntitlement(links[0]!.url.split('/').pop()!)).rejects.toThrow('Link wygasł');
+  });
+  it('does not re-register after an uncertain POST result', async () => {
+    const data = enableEbookPayments();
+    state.createTpay.mockRejectedValue(new Error('timeout'));
+    expect((await sanityCreateOrder(data)).redirect).toContain('/zamowienie/sukces');
+    await sanityCreateOrder(data);
+    expect(state.createTpay).toHaveBeenCalledTimes(1);
+    expect((docs.get(idFor(data.idempotencyKey)) as unknown as ShopOrder).payment.status).toBe(
+      'registration_unknown',
+    );
+  });
+  it.each(['amount', 'title', 'environment'])(
+    'rejects mismatched %s before granting the ebook',
+    async (field) => {
+      const data = enableEbookPayments();
+      await sanityCreateOrder(data);
+      const id = idFor(data.idempotencyKey);
+      await expect(
+        sanityConfirmTpay({ ...notification(id), [field]: field === 'amount' ? 100 : 'wrong' }),
+      ).rejects.toThrow();
+      expect(docs.get(id)!.status).toBe('pending');
+    },
+  );
+  it.each(['underpaid', 'cancelled'])('withholds downloads for %s orders', async (mode) => {
+    const data = enableEbookPayments();
+    await sanityCreateOrder(data);
+    const id = idFor(data.idempotencyKey);
+    if (mode === 'cancelled') await sanityOrderAction({ orderId: id, action: 'cancel' }, 'admin');
+    await sanityConfirmTpay({ ...notification(id), paid: mode === 'underpaid' ? 900 : 1000 });
+    expect(docs.get(id)!.status).toBe('payment_review');
+    expect((docs.get(id) as unknown as ShopOrder).entitlements).toHaveLength(0);
+  });
   it.each([
     ['p24', 400],
     ['tpay', 503],

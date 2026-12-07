@@ -191,7 +191,7 @@ const handle: APIRoute = async (ctx) => {
       return json({
         ...q,
         codAvailable: cashOnDeliveryAvailable() && q.physical && !q.digital,
-        onlinePaymentAvailable: onlinePaymentsAvailable(),
+        onlinePaymentAvailable: onlinePaymentsAvailable() && q.digital && !q.physical,
         lines: q.lines.map(({ _id, name, slug, image, price, quantity, productType, stock }) => ({
           _id,
           name,

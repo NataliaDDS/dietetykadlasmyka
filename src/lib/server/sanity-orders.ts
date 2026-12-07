@@ -10,6 +10,12 @@ import type { CheckoutInput } from './checkout-input';
 import type { Product } from '../types';
 import { cashOnDeliveryAvailable, onlinePaymentsAvailable } from './payment-readiness';
 import { escapeHtml } from './email';
+import {
+  createTpayTransaction,
+  tpayEnvironment,
+  validTpayPaymentUrl,
+  type TpayNotification,
+} from './tpay';
 
 type Item = {
   _key: string;
@@ -44,7 +50,16 @@ export type ShopOrder = SanityDocument & {
   accessHash: string;
   requestHash: string;
   items: Item[];
-  payment: { status: string };
+  payment: {
+    status: string;
+    provider?: 'tpay';
+    environment?: string;
+    transactionId?: string;
+    title?: string;
+    url?: string;
+  };
+  downloads?: string;
+  agreement?: string;
   shipment: { status: string; tracking: string | null } | null;
   entitlements: Grant[];
   events: Event[];
@@ -216,6 +231,15 @@ export async function sanityCreateOrder(input: CheckoutInput) {
       throw new HttpError(409, 'Dane ponowionego zamówienia nie są zgodne.');
     if (existing.status === 'pending' && existing.payment.status === 'cod_pending')
       return { redirect: `/zamowienie/sukces?token=${encodeURIComponent(input.accessToken)}` };
+    if (existing.payment.provider === 'tpay') {
+      if (
+        existing.status === 'pending' &&
+        existing.payment.status === 'pending' &&
+        validTpayPaymentUrl(existing.payment.url)
+      )
+        return { redirect: existing.payment.url };
+      return { redirect: `/zamowienie/sukces?token=${encodeURIComponent(input.accessToken)}` };
+    }
     throw new HttpError(409, 'Zamówienie zapisano. Sprawdź jego status przed kolejną próbą.');
   };
   const existing = await client.getDocument<ShopOrder>(id);
@@ -234,6 +258,11 @@ export async function sanityCreateOrder(input: CheckoutInput) {
   )
     throw new HttpError(503, 'Sklep jest w trakcie przygotowania.');
   const quote = calculate(input.items, catalog, input.shippingMethod);
+  if (input.paymentMethod === 'tpay' && (!quote.digital || quote.physical))
+    throw new HttpError(
+      400,
+      'Płatność online jest dostępna dla zamówień zawierających wyłącznie e-booki.',
+    );
   if (quote.lines.some((p) => p.demo))
     throw new HttpError(400, 'Produkty demonstracyjne nie mogą być sprzedawane.');
   if (quote.physical && (!input.address || !input.phone?.trim()))
@@ -253,6 +282,22 @@ export async function sanityCreateOrder(input: CheckoutInput) {
     address: input.address,
     invoice: input.invoice,
   };
+  const consentText =
+    'Zgadzam się na dostarczenie treści cyfrowej przed upływem terminu odstąpienia od umowy. Przyjmuję do wiadomości utratę prawa odstąpienia po spełnieniu świadczenia.';
+  const legalText = legal.content
+    .map((block) => block.children?.map((child) => child.text).join('') || '')
+    .join('\n\n');
+  const agreement =
+    input.paymentMethod === 'tpay'
+      ? `<h2>Potwierdzenie zamówienia</h2><p>Sprzedawca: ${escapeHtml(company.companyName)}, ${escapeHtml(company.email)}</p>` +
+        quote.lines
+          .map(
+            (line) =>
+              `<p>${escapeHtml(line.name)} × ${line.quantity}: ${((line.price * line.quantity) / 100).toFixed(2)} PLN</p>`,
+          )
+          .join('') +
+        `<p>Razem brutto: ${(quote.total / 100).toFixed(2)} PLN. Data: ${now()}.</p><p>Zaakceptowana zgoda: ${escapeHtml(consentText)}</p><h2>Zaakceptowany regulamin</h2><div style="white-space:pre-wrap">${escapeHtml(legalText)}</div>`
+      : '';
   const order = {
     _id: id,
     _type: 'shopOrder',
@@ -263,6 +308,7 @@ export async function sanityCreateOrder(input: CheckoutInput) {
     shippingMethod: quote.shippingMethod || null,
     createdAt: now(),
     customer: seal(customer, id),
+    ...(agreement ? { agreement: seal(agreement, id) } : {}),
     accessHash: hash(input.accessToken),
     requestHash,
     consents: {
@@ -283,7 +329,10 @@ export async function sanityCreateOrder(input: CheckoutInput) {
       taxRate: p.taxRate,
       ...(p.digitalFileUrl ? { assetKey: p.digitalFileUrl } : {}),
     })),
-    payment: { status: input.paymentMethod === 'cod' ? 'cod_pending' : 'registering' },
+    payment:
+      input.paymentMethod === 'cod'
+        ? { status: 'cod_pending' }
+        : { status: 'registering', provider: 'tpay', environment: tpayEnvironment() },
     shipment: input.paymentMethod === 'cod' ? { status: 'preparing', tracking: null } : null,
     entitlements: [],
     events: [event(input.paymentMethod === 'cod' ? 'cod_ordered' : 'created')],
@@ -306,22 +355,60 @@ export async function sanityCreateOrder(input: CheckoutInput) {
       order,
       'ordered',
       'Otrzymaliśmy Twoje zamówienie',
-      `<p>Numer zamówienia: ${id}</p><p>${input.paymentMethod === 'cod' ? 'Płatność przy odbiorze.' : 'Czekamy na potwierdzenie płatności.'}</p>`,
+      `<p>Numer zamówienia: ${id}</p><p>${input.paymentMethod === 'cod' ? 'Płatność przy odbiorze.' : 'Czekamy na potwierdzenie płatności.'}</p>${agreement}`,
     );
     await tx.commit({ visibility: 'sync' });
     return null;
   });
   if (created) return repeat(created);
+  if (input.paymentMethod === 'tpay') {
+    // Outside all OCC retries. Only the request that created the order may POST to Tpay.
+    try {
+      const payment = await createTpayTransaction({
+        orderId: id,
+        total: order.total,
+        name: customer.name,
+        email: customer.email,
+        accessToken: input.accessToken,
+      });
+      await retryConflict(async () => {
+        const current = await getOrder(client, id);
+        await client
+          .patch(id)
+          .ifRevisionId(current._rev)
+          .set({
+            payment: { ...current.payment, status: 'pending', ...payment },
+          })
+          .commit({ visibility: 'sync' });
+      });
+      return { redirect: payment.url };
+    } catch {
+      await retryConflict(async () => {
+        const current = await getOrder(client, id);
+        if (current.payment.status !== 'registering') return;
+        await client
+          .patch(id)
+          .ifRevisionId(current._rev)
+          .set({ payment: { ...current.payment, status: 'registration_unknown' } })
+          .commit({ visibility: 'sync' });
+      });
+      // An unknown provider result must never create a second transaction.
+      return { redirect: `/zamowienie/sukces?token=${encodeURIComponent(input.accessToken)}` };
+    }
+  }
   return { redirect: `/zamowienie/sukces?token=${encodeURIComponent(input.accessToken)}` };
 }
 
 function grantDownloads(order: ShopOrder) {
   const links: string[] = [];
+  const downloads: { name: string; url: string; expiresAt: string }[] = [];
   order.entitlements = order.items
     .filter((item) => item.type === 'digital')
     .map((item) => {
       if (!item.assetKey) throw new HttpError(503, 'Brak pliku produktu.');
       const raw = token();
+      const expiresAt = new Date(Date.now() + 72 * 3600_000).toISOString();
+      downloads.push({ name: item.name, url: `/pobierz/${raw}`, expiresAt });
       links.push(
         `<p><a href="${siteUrl()}/pobierz/${raw}">Pobierz: ${escapeHtml(item.name)}</a></p>`,
       );
@@ -331,10 +418,73 @@ function grantDownloads(order: ShopOrder) {
         active: true,
         assetKey: item.assetKey,
         hash: hash(raw),
-        expiresAt: new Date(Date.now() + 72 * 3600_000).toISOString(),
+        expiresAt,
       };
     });
+  order.downloads = seal(downloads, order._id);
   return links.join('');
+}
+
+export async function sanityConfirmTpay(notification: TpayNotification) {
+  const client = await privateOrdersClient();
+  await retryConflict(async () => {
+    const order = await getOrder(client, notification.orderId);
+    if (
+      order.payment.provider !== 'tpay' ||
+      order.payment.environment !== notification.environment ||
+      order.total !== notification.amount
+    )
+      throw new HttpError(400, 'Niezgodne dane płatności.');
+    // A very fast webhook can precede persistence of the registration result. Ask Tpay to retry.
+    if (!order.payment.title) throw new HttpError(503, 'Rejestracja płatności jest w toku.');
+    if (order.payment.title !== notification.title)
+      throw new HttpError(400, 'Niezgodna transakcja.');
+    const refunded = notification.status === 'chargeback';
+    if (order.payment.status === 'refunded' || (!refunded && order.payment.status === 'paid'))
+      return;
+    const tx = client.transaction();
+    let subject: string;
+    let html: string;
+    if (refunded) {
+      order.status = 'cancelled';
+      order.payment.status = 'refunded';
+      order.entitlements = order.entitlements.map((grant) => ({ ...grant, active: false }));
+      subject = 'Zwrot płatności za zamówienie';
+      html = '<p>Tpay potwierdził zwrot płatności. Dostęp do e-booka został wyłączony.</p>';
+    } else if (notification.paid !== order.total || order.status !== 'pending') {
+      if (order.status === 'payment_review') return;
+      order.status = 'payment_review';
+      order.payment.status = 'review';
+      subject = 'Sprawdzamy płatność za zamówienie';
+      html =
+        '<p>Otrzymaliśmy potwierdzenie płatności wymagające wyjaśnienia. Skontaktuj się ze sklepem w sprawie kwoty lub statusu zamówienia.</p>';
+    } else {
+      order.status = 'paid';
+      order.payment.status = 'paid';
+      subject = 'Twoje e-booki są gotowe do pobrania';
+      html = `<p>Potwierdzamy płatność ${escapeHtml((order.total / 100).toFixed(2))} PLN za zamówienie ${order._id}.</p>${grantDownloads(order)}<p>Linki są ważne przez 72 godziny.</p>${order.agreement ? unseal<string>(order.agreement, order._id) : ''}`;
+    }
+    order.events.push(
+      event(refunded ? 'tpay_refunded' : order.status === 'paid' ? 'tpay_paid' : 'tpay_review'),
+    );
+    tx.patch(order._id, (p) =>
+      p.ifRevisionId(order._rev).set({
+        status: order.status,
+        payment: order.payment,
+        entitlements: order.entitlements,
+        events: order.events,
+        ...(order.downloads ? { downloads: order.downloads } : {}),
+      }),
+    );
+    queueMail(
+      tx,
+      order,
+      refunded ? 'refunded' : order.status === 'paid' ? 'paid' : 'payment_review',
+      subject,
+      html,
+    );
+    await tx.commit({ visibility: 'sync' });
+  });
 }
 export const sanityActionSchema = z.object({
   orderId: orderIdSchema,
@@ -425,6 +575,7 @@ export async function sanityOrderAction(body: unknown, actor: string) {
         entitlements: order.entitlements,
         events: order.events,
         audit: order.audit,
+        ...(order.downloads ? { downloads: order.downloads } : {}),
       }),
     );
     queueMail(tx, order, input.action === 'confirm-cod' ? 'paid' : actionId, subject, html);
@@ -443,6 +594,20 @@ export async function sanityOrderStatus(raw: string) {
   return {
     ...publicOrder(order),
     paymentMethod: order.payment.status.startsWith('cod_') ? 'cod' : 'online',
+    paymentStatus: order.payment.status,
+    paymentUrl:
+      order.status === 'pending' &&
+      order.payment.status === 'pending' &&
+      validTpayPaymentUrl(order.payment.url)
+        ? order.payment.url
+        : null,
+    downloads:
+      order.status === 'paid' && order.downloads
+        ? unseal<{ name: string; url: string; expiresAt: string }[]>(
+            order.downloads,
+            order._id,
+          ).filter((link) => link.expiresAt > now())
+        : [],
     email: unseal<Customer>(order.customer, order._id).email,
     items: order.items.map(({ name, quantity, unitPrice }) => ({ name, quantity, unitPrice })),
   };

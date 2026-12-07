@@ -8,7 +8,8 @@ Obejmuje prywatny zbiór, szyfrowanie danych klienta, magazyn w Studio oraz
 funkcję `shop-outbox` uruchamianą co minutę na Netlify. `/admin` przekierowuje
 do Sanity; nie twórz drugiego konta administratora.
 
-Tpay pozostaje osobnym, nieukończonym etapem — patrz [gotowość Tpay](tpay-readiness.md).
+Aktualne wdrożenie działa na SEOHOST (Node SSR). Płatności Tpay dla e-booków:
+[konfiguracja i odbiór](tpay-ebook.md). Poniższe sekcje Netlify opisują starsze wdrożenie.
 
 Poniższe instrukcje PostgreSQL, migracji, seeda, kont `/admin` i workera SQL
 dotyczą wyłącznie starszego adaptera `SHOP_STORAGE=postgres`. Nie stosuj ich
@@ -61,7 +62,9 @@ Panel pokazuje zamówienia bezpośrednio z PostgreSQL; nie kopiuje danych klient
 
 ## Płatności online — Tpay
 
-Poprzednia integracja została usunięta. Tpay nie jest jeszcze zaimplementowany, więc płatności online są wyłączone niezależnie od `SALES_ENABLED` i `PAYMENT_PROVIDER`. Nie ma aktywnego endpointu powiadomień ani zadania uzgadniania płatności online. Szczegóły kolejnego etapu: [gotowość Tpay](tpay-readiness.md).
+Tpay obsługuje koszyki zawierające wyłącznie e-booki w magazynie Sanity.
+Włączenie wymaga `SALES_ENABLED=true`, danych API, numeru sprzedawcy oraz
+konfiguracji webhooka `/api/tpay/notify`. Szczegóły: [Tpay dla e-booków](tpay-ebook.md).
 
 Pobranie jest niezależne od płatności online i wymaga `COD_ENABLED=true`, rzeczywistego katalogu, działającego magazynu zamówień oraz SMTP. Dotyczy wyłącznie produktów fizycznych. Administrator potwierdza odbiór gotówki w panelu.
 

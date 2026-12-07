@@ -1,7 +1,8 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { cashOnDeliveryAvailable } from '../lib/server/payment-readiness';
+import { cashOnDeliveryAvailable, onlinePaymentsAvailable } from '../lib/server/payment-readiness';
 const cod = cashOnDeliveryAvailable();
+const online = onlinePaymentsAvailable();
 ---
 
 <Layout title="Sposoby płatności">
@@ -11,11 +12,14 @@ const cod = cashOnDeliveryAvailable();
     <div class="payment-content">
       <section class="card">
         <h2>Płatności online Tpay</h2>
-        <p>Przygotowujemy możliwość płatności przez Tpay. Ta metoda nie jest jeszcze dostępna.</p>
         <p>
-          Po uruchomieniu integracji wybór dostępnej metody nastąpi na stronie operatora. Przed
-          przekierowaniem zobaczysz pełną kwotę zamówienia w złotych polskich, wraz z podatkami i
-          kosztem dostawy.
+          {online
+            ? 'Za e-booki możesz zapłacić online przez Tpay. Po zatwierdzeniu zamówienia przejdziesz do bezpiecznego panelu operatora.'
+            : 'Przygotowujemy możliwość płatności przez Tpay. Ta metoda nie jest jeszcze dostępna.'}
+        </p>
+        <p>
+          Wybór dostępnej metody płatności następuje na stronie operatora. Przed przekierowaniem
+          zobaczysz pełną kwotę zamówienia w złotych polskich, wraz z podatkami i kosztem dostawy.
         </p>
         <p>
           Operatorem systemu Tpay jest Krajowy Integrator Płatności S.A., plac Andersa 3, 17.

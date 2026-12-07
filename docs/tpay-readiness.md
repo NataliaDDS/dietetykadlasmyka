@@ -1,5 +1,9 @@
 # Przygotowanie do Tpay — 19.11.2026
 
+> Aktualizacja 07.12.2026: adapter e-booków, webhook oraz wydawanie linków są
+> zaimplementowane. Aktualna instrukcja: [Tpay dla e-booków](tpay-ebook.md).
+> Poniżej historyczny audyt przygotowania, nie bieżący status integracji.
+
 ## Stan wdrożenia
 
 Przygotowano stronę informacyjną `/platnosci`, stronę `/dostawa-i-zwroty` (z zachowaniem pierwszeństwa istniejącego dokumentu CMS), linki w stopce, kontakt z danych ustawień i blokadę składania zamówień bez dostępnej metody płatności. Usunięto przykładowy numer telefonu z kontaktu. Koszty dostawy pochodzą z tej samej konfiguracji co wycena koszyka.

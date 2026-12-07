@@ -1,9 +1,18 @@
 import { env, isDemo } from './env';
 
-// Online payments stay disabled until the Tpay adapter and verified notifications are implemented.
-// Environment flags alone must never enable an unfinished payment integration.
 export function onlinePaymentsAvailable(): boolean {
-  return false;
+  return (
+    !isDemo() &&
+    env('SHOP_STORAGE', 'sanity') === 'sanity' &&
+    env('SALES_ENABLED') === 'true' &&
+    env('PAYMENT_PROVIDER', 'tpay') === 'tpay' &&
+    ['production', 'sandbox'].includes(env('TPAY_ENVIRONMENT', 'production')) &&
+    Boolean(
+      env('TPAY_CLIENT_ID').trim() &&
+      env('TPAY_CLIENT_SECRET').trim() &&
+      env('TPAY_MERCHANT_ID').trim(),
+    )
+  );
 }
 
 // Physical orders can use cash on delivery while online payments are being prepared.

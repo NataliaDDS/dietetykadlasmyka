@@ -58,6 +58,9 @@ import Layout from '../../layouts/Layout.astro';
     </div>
 
     <div class="order-actions">
+      <a id="payment-continue" class="btn" hidden rel="nofollow">
+        Przejdź do płatności Tpay
+      </a>
       <button id="status-refresh" class="btn btn-outline">
         Odśwież status zamówienia
       </button>
@@ -65,6 +68,7 @@ import Layout from '../../layouts/Layout.astro';
         Wróć do sklepu →
       </a>
     </div>
+    <div id="order-downloads" class="order-actions" aria-live="polite"></div>
     <p class="order-help muted">
       Masz pytania? Napisz do nas przez <a href="/kontakt">stronę kontaktową</a>.
     </p>
@@ -267,6 +271,9 @@ import Layout from '../../layouts/Layout.astro';
     shipping: number;
     shippingMethod: string | null;
     paymentMethod: 'online' | 'cod';
+    paymentStatus?: string;
+    paymentUrl?: string | null;
+    downloads?: { name: string; url: string }[];
     items: { name: string; quantity: number; unitPrice: number }[];
   };
 
@@ -355,6 +362,30 @@ import Layout from '../../layouts/Layout.astro';
       const order = result;
       showSummary(order);
       showStatus(order.status, order.paymentMethod);
+      const paymentLink = document.querySelector<HTMLAnchorElement>('#payment-continue')!;
+      paymentLink.hidden = !order.paymentUrl || order.status !== 'pending';
+      if (order.paymentUrl) paymentLink.href = order.paymentUrl;
+      const downloads = document.querySelector<HTMLElement>('#order-downloads')!;
+      downloads.replaceChildren();
+      for (const download of order.downloads || []) {
+        const link = document.createElement('a');
+        link.className = 'btn';
+        link.href = download.url;
+        link.textContent = `Pobierz: ${download.name}`;
+        downloads.append(link);
+      }
+      if (order.status === 'paid' && order.downloads?.length)
+        description.textContent =
+          'Płatność została potwierdzona. Pobierz e-book poniżej. Link wysyłamy również e-mailem.';
+      if (
+        order.status === 'pending' &&
+        ['registering', 'registration_unknown'].includes(order.paymentStatus || '')
+      )
+        description.textContent =
+          'Zamówienie zapisano, ale nie udało się potwierdzić utworzenia płatności. Nie składaj go ponownie. Skontaktuj się ze sklepem, podając numer zamówienia.';
+      if (order.status === 'payment_review')
+        description.textContent =
+          'Potwierdzenie płatności wymaga sprawdzenia kwoty lub statusu zamówienia. Skontaktuj się ze sklepem, podając numer zamówienia.';
       if (
         order.paymentMethod !== 'cod' &&
         !['paid', 'cancelled', 'payment_review'].includes(order.status) &&
