@@ -64,11 +64,13 @@ Panel pokazuje zamówienia bezpośrednio z MariaDB; nie kopiuje danych klientów
 
 ## Płatności online — Tpay
 
-Tpay obsługuje koszyki zawierające wyłącznie e-booki w magazynie Sanity.
-Włączenie wymaga `SALES_ENABLED=true`, danych API, numeru sprzedawcy oraz
-konfiguracji webhooka `/api/tpay/notify`. Szczegóły: [Tpay dla e-booków](tpay-ebook.md).
+Tpay obsługuje koszyki zawierające wyłącznie e-booki również przy magazynie
+MariaDB. Włączenie wymaga `SALES_ENABLED=true`, danych API, numeru sprzedawcy
+oraz konfiguracji webhooka `/api/tpay/notify`. Szczegóły: [Tpay dla e-booków](tpay-ebook.md).
 
-Pobranie jest niezależne od płatności online i wymaga `COD_ENABLED=true`, rzeczywistego katalogu, działającego magazynu zamówień oraz SMTP. Dotyczy wyłącznie produktów fizycznych. Administrator potwierdza odbiór gotówki w panelu.
+Pobranie jest opcjonalne i dotyczy wyłącznie produktów fizycznych. Dla sklepu
+cyfrowego nie ustawiaj `COD_ENABLED` jako metody sprzedaży; e-booki korzystają
+z Tpay.
 
 Historyczne dane płatności pozostają zachowane. Jeśli istnieją nierozliczone transakcje poprzedniego operatora, sprawdź je ręcznie przed anulowaniem zamówień. Usuń nieużywane sekrety poprzedniej bramki i jej harmonogramy z hostingu.
 

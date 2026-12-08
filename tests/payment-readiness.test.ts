@@ -11,7 +11,7 @@ beforeEach(() => {
   vi.stubEnv('TPAY_MERCHANT_ID', '');
 });
 
-it('enables configured Tpay only for the Sanity store and respects shutdown', () => {
+it('enables configured Tpay for the MariaDB store and respects shutdown', () => {
   vi.stubEnv('DEMO_CATALOG', 'false');
   vi.stubEnv('SALES_ENABLED', 'true');
   vi.stubEnv('PAYMENT_PROVIDER', 'tpay');
@@ -22,7 +22,7 @@ it('enables configured Tpay only for the Sanity store and respects shutdown', ()
   vi.stubEnv('TPAY_MERCHANT_ID', '123');
   expect(onlinePaymentsAvailable()).toBe(true);
   vi.stubEnv('SHOP_STORAGE', 'postgres');
-  expect(onlinePaymentsAvailable()).toBe(false);
+  expect(onlinePaymentsAvailable()).toBe(true);
   vi.stubEnv('SHOP_STORAGE', 'sanity');
   vi.stubEnv('SALES_ENABLED', 'false');
   expect(onlinePaymentsAvailable()).toBe(false);

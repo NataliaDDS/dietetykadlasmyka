@@ -1,7 +1,9 @@
 import type { APIRoute } from 'astro';
 import { verifyTpaySignature, parseTpayNotification } from '../../../lib/server/tpay';
 import { sanityConfirmTpay } from '../../../lib/server/sanity-orders';
+import { confirmTpay } from '../../../lib/server/orders';
 import { processSanityOutbox } from '../../../lib/server/sanity-shop-jobs';
+import { processOutbox } from '../../../lib/server/email';
 import { HttpError } from '../../../lib/server/security';
 import { usesSanityOrders } from '../../../lib/server/shop-storage';
 
@@ -12,7 +14,6 @@ export const POST: APIRoute = async ({ request }) => {
       headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' },
     });
   try {
-    if (!usesSanityOrders()) return reply('FALSE', 503);
     if (
       !request.headers
         .get('content-type')
@@ -36,9 +37,11 @@ export const POST: APIRoute = async ({ request }) => {
     }
     const body = Buffer.concat(chunks).toString('utf8');
     await verifyTpaySignature(body, request.headers.get('x-jws-signature'));
-    await sanityConfirmTpay(parseTpayNotification(body));
+    const notification = parseTpayNotification(body);
+    if (usesSanityOrders()) await sanityConfirmTpay(notification);
+    else await confirmTpay(notification);
     // Durable outbox remains retryable by the worker if SMTP is temporarily unavailable.
-    await processSanityOutbox().catch(() => undefined);
+    await (usesSanityOrders() ? processSanityOutbox() : processOutbox()).catch(() => undefined);
     return reply('TRUE', 200);
   } catch (error) {
     // Never 404: Tpay stops retries on that status. Never return credentials or upstream bodies.

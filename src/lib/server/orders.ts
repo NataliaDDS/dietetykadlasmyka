@@ -10,6 +10,9 @@ import { env, isDemo, required } from './env';
 import { enqueue, escapeHtml } from './email';
 import { issueLink } from './digital';
 import { cashOnDeliveryAvailable, onlinePaymentsAvailable } from './payment-readiness';
+import { createTpayTransaction, validTpayPaymentUrl, type TpayNotification } from './tpay';
+
+const tpayReference = (orderId: string) => `order.${hash(orderId)}`;
 export function salesReady(paymentMethod: CheckoutInput['paymentMethod'] = 'tpay') {
   if (isDemo()) throw new HttpError(503, 'Sklep nie przyjmuje jeszcze zamówień.');
   if (paymentMethod === 'cod' && !cashOnDeliveryAvailable())
@@ -35,6 +38,8 @@ export async function createOrder(input: CheckoutInput) {
       .where(eq(t.payments.orderId, existing.id));
     if (payment?.status === 'cod_pending' && existing.status === 'pending')
       return { redirect: `/zamowienie/sukces?token=${encodeURIComponent(input.accessToken)}` };
+    if (payment?.status === 'pending' && validTpayPaymentUrl(payment.token))
+      return { redirect: payment.token };
     throw new HttpError(409, 'Zamówienie już istnieje. Sprawdź jego status przed kolejną próbą.');
   }
   const [catalog, legal, privacy, company] = await Promise.all([
@@ -133,7 +138,7 @@ export async function createOrder(input: CheckoutInput) {
     }
     await tx.insert(t.payments).values({
       orderId: order!.id,
-      sessionId: order!.id,
+      sessionId: tpayReference(order!.id),
       status: input.paymentMethod === 'cod' ? 'cod_pending' : 'registering',
     });
     if (input.paymentMethod === 'cod') {
@@ -155,7 +160,74 @@ export async function createOrder(input: CheckoutInput) {
     );
     return order!;
   });
+  if (input.paymentMethod === 'tpay') {
+    const [createdOrder] = await db()
+      .select({ id: t.orders.id })
+      .from(t.orders)
+      .where(eq(t.orders.idempotencyKey, input.idempotencyKey));
+    if (!createdOrder) throw new HttpError(500, 'Nie udało się odczytać zamówienia.');
+    try {
+      const payment = await createTpayTransaction({
+        orderId: tpayReference(createdOrder.id),
+        total: quote.total,
+        name: `${input.firstName} ${input.lastName}`,
+        email: input.email,
+        accessToken: input.accessToken,
+      });
+      await db().update(t.payments).set({ status: 'pending', p24OrderId: payment.title, token: payment.url }).where(eq(t.payments.orderId, createdOrder.id));
+      return { redirect: payment.url };
+    } catch {
+      await db().update(t.payments).set({ status: 'registration_unknown', lastError: 'Tpay transaction registration failed' }).where(eq(t.payments.orderId, createdOrder.id));
+      return { redirect: `/zamowienie/sukces?token=${encodeURIComponent(input.accessToken)}` };
+    }
+  }
   return { redirect: `/zamowienie/sukces?token=${encodeURIComponent(input.accessToken)}` };
+}
+
+export async function confirmTpay(notification: TpayNotification) {
+  await db().transaction(async (tx) => {
+    const [payment] = await tx
+      .select()
+      .from(t.payments)
+      .where(eq(t.payments.sessionId, notification.orderId))
+      .for('update');
+    if (!payment) throw new HttpError(404, 'Nie znaleziono zamówienia Tpay.');
+    const [order] = await tx.select().from(t.orders).where(eq(t.orders.id, payment.orderId)).for('update');
+    if (!order || payment.p24OrderId !== notification.title || order.total !== notification.amount)
+      throw new HttpError(400, 'Niezgodne dane płatności.');
+    if (payment.status === 'refunded' || (payment.status === 'paid' && notification.status !== 'chargeback')) return;
+    const refunded = notification.status === 'chargeback';
+    let subject: string;
+    let html: string;
+    if (refunded) {
+      await tx.update(t.entitlements).set({ active: false }).where(eq(t.entitlements.orderId, order.id));
+      await tx.update(t.orders).set({ status: 'cancelled', updatedAt: new Date() }).where(eq(t.orders.id, order.id));
+      await tx.update(t.payments).set({ status: 'refunded' }).where(eq(t.payments.id, payment.id));
+      subject = 'Zwrot płatności za zamówienie';
+      html = '<p>Tpay potwierdził zwrot płatności. Dostęp do e-booka został wyłączony.</p>';
+    } else if (notification.paid !== order.total || order.status !== 'pending') {
+      await tx.update(t.orders).set({ status: 'payment_review', updatedAt: new Date() }).where(eq(t.orders.id, order.id));
+      await tx.update(t.payments).set({ status: 'review' }).where(eq(t.payments.id, payment.id));
+      subject = 'Sprawdzamy płatność za zamówienie';
+      html = '<p>Otrzymaliśmy potwierdzenie płatności wymagające wyjaśnienia. Skontaktuj się ze sklepem.</p>';
+    } else {
+      const items = await tx.select().from(t.orderItems).where(eq(t.orderItems.orderId, order.id));
+      const links: string[] = [];
+      for (const item of items.filter((item) => item.type === 'digital')) {
+        if (!item.assetKey) throw new HttpError(503, 'Brak pliku produktu.');
+        const entitlementId = randomUUID();
+        await tx.insert(t.entitlements).values({ id: entitlementId, orderId: order.id, itemId: item.id, assetKey: item.assetKey });
+        const link = await issueLink(tx, entitlementId);
+        links.push(`<p><a href="${escapeHtml(link)}">Pobierz: ${escapeHtml(item.name)}</a></p>`);
+      }
+      await tx.update(t.orders).set({ status: 'paid', paidAt: new Date(), updatedAt: new Date() }).where(eq(t.orders.id, order.id));
+      await tx.update(t.payments).set({ status: 'paid' }).where(eq(t.payments.id, payment.id));
+      subject = 'Twoje e-booki są gotowe do pobrania';
+      html = `<p>Potwierdzamy płatność ${(order.total / 100).toFixed(2)} PLN za zamówienie ${order.id}.</p>${links.join('')}<p>Linki są ważne przez 72 godziny.</p>`;
+    }
+    await tx.insert(t.paymentEvents).values({ orderId: order.id, eventKey: `tpay:${notification.status}:${notification.title}`, kind: refunded ? 'tpay_refunded' : order.status === 'paid' ? 'tpay_paid' : 'tpay_review' });
+    await enqueue(tx, `tpay:${notification.status}:${notification.title}`, order.email, subject, html);
+  });
 }
 export async function confirmCashOnDelivery(tx: Tx, orderId: string) {
   const [order] = await tx.select().from(t.orders).where(eq(t.orders.id, orderId)).for('update');

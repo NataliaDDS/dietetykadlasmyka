@@ -3,7 +3,6 @@ import { env, isDemo } from './env';
 export function onlinePaymentsAvailable(): boolean {
   return (
     !isDemo() &&
-    env('SHOP_STORAGE', 'mariadb') === 'sanity' &&
     env('SALES_ENABLED') === 'true' &&
     env('PAYMENT_PROVIDER', 'tpay') === 'tpay' &&
     ['production', 'sandbox'].includes(env('TPAY_ENVIRONMENT', 'production')) &&
