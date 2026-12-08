@@ -1,7 +1,9 @@
-# Zamówienia w Sanity — bez PostgreSQL
+# Opcjonalny magazyn zamówień w Sanity
 
-Domyślny magazyn zamówień to `SHOP_STORAGE=sanity`. Osobny zbiór `orders`
-w projekcie `fip0o8g2` został utworzony jako **private**. Nie dodajemy go do
+Tryb `SHOP_STORAGE=sanity` jest opcjonalny i wymaga planu Sanity obsługującego
+prywatne datasety. Domyślny magazyn to MariaDB (`SHOP_STORAGE=mariadb`),
+który nie wymaga płatnego planu Sanity. Jeśli wybierzesz tryb Sanity, osobny
+zbiór `orders` w projekcie `fip0o8g2` musi być **private**. Nie dodajemy go do
 publicznego katalogu `production` ani do edytora dokumentów Studio.
 
 Panel „Zamówienia” nadal korzysta z logowania Sanity. API wymaga roli
@@ -59,7 +61,7 @@ mieszane nadal wymagają działającej płatności online.
 
 Nie trzeba tworzyć bazy Netlify ani ustawiać `DATABASE_URL` dla zamówień,
 magazynu, płatności, e-maili sklepu i linków do produktów cyfrowych. Starszy
-adapter PostgreSQL pozostaje wyłącznie dla zgodności; osobny, dawny newsletter
+adapter MariaDB jest używany produkcyjnie; osobny, dawny newsletter
 nie został przeniesiony i powinien pozostać wyłączony (`NEWSLETTER_ENABLED=false`).
 
 ## Płatności i pliki

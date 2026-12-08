@@ -37,22 +37,17 @@ export function sameOrigin(request: Request) {
     throw new HttpError(403, 'Niedozwolone źródło żądania.');
 }
 export async function limited(key: string, max = 10, seconds = 60) {
-  if (env('SHOP_STORAGE', 'sanity') === 'sanity') {
+  if (env('SHOP_STORAGE', 'mariadb') === 'sanity') {
     const { sanityLimited } = await import('./sanity-shop-jobs');
     return sanityLimited(key, max, seconds);
   }
   const reset = new Date(Date.now() + seconds * 1000);
-  const [row] = await db()
-    .insert(rateLimits)
-    .values({ key: hash(key), count: 1, resetAt: reset })
-    .onConflictDoUpdate({
-      target: rateLimits.key,
-      set: {
-        count: sql`case when ${rateLimits.resetAt}<now() then 1 else ${rateLimits.count}+1 end`,
-        resetAt: sql`case when ${rateLimits.resetAt}<now() then ${reset.toISOString()}::timestamptz else ${rateLimits.resetAt} end`,
-      },
-    })
-    .returning();
+  const insert = db().insert(rateLimits).values({ key: hash(key), count: 1, resetAt: reset }) as any;
+  if (typeof insert.onDuplicateKeyUpdate === 'function')
+    await insert.onDuplicateKeyUpdate({ set: { count: sql`case when ${rateLimits.resetAt}<now() then 1 else ${rateLimits.count}+1 end`, resetAt: sql`case when ${rateLimits.resetAt}<now() then ${reset} else ${rateLimits.resetAt} end` } });
+  else
+    await insert.onConflictDoUpdate({ target: rateLimits.key, set: { count: sql`case when ${rateLimits.resetAt}<now() then 1 else ${rateLimits.count}+1 end`, resetAt: sql`case when ${rateLimits.resetAt}<now() then ${reset.toISOString()}::timestamptz else ${rateLimits.resetAt} end` } });
+  const [row] = await db().select().from(rateLimits).where(eq(rateLimits.key, hash(key)));
   if (row!.count > max) throw new HttpError(429, 'Za dużo prób. Spróbuj za chwilę.');
 }
 export async function passwordHash(password: string) {

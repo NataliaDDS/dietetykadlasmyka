@@ -72,12 +72,28 @@ const handle: APIRoute = async (ctx) => {
       if (fromStudio) {
         const admin = await studioAdmin(request);
         await limited(`sanity-admin:${admin.sanityUserId}`, 60, 60);
-        if (path === 'admin/inventory' && usesSanityOrders())
+        if (path === 'admin/inventory') {
+          if (usesSanityOrders())
+            return json({
+              products: (await sanityStock(await products(true)))
+                .filter((p) => p.productType === 'physical')
+                .map(({ _id, name, sku, stock }) => ({ id: _id, name, sku, stock })),
+            });
+          const [catalog, stock] = await Promise.all([
+            products(true),
+            db().select().from(t.inventory),
+          ]);
           return json({
-            products: (await sanityStock(await products(true)))
+            products: catalog
               .filter((p) => p.productType === 'physical')
-              .map(({ _id, name, sku, stock }) => ({ id: _id, name, sku, stock })),
+              .map((p) => ({
+                id: p._id,
+                name: p.name,
+                sku: p.sku,
+                stock: stock.find((row) => row.productId === p._id)?.available || 0,
+              })),
           });
+        }
         if (path === 'admin/orders')
           return json(await (usesSanityOrders() ? sanityListOrders(url) : listAdminOrders(url)));
         if (path?.startsWith('admin/orders/'))
@@ -156,9 +172,9 @@ const handle: APIRoute = async (ctx) => {
               ? and(eq(t.newsletter.confirmHash, hash(raw)), eq(t.newsletter.status, 'pending'))
               : eq(t.newsletter.unsubscribeHash, hash(raw)),
           )
-          .returning();
+          ;
         return new Response(
-          changed.length
+          changed[0].affectedRows
             ? confirm
               ? 'Zapis potwierdzony. Dziękujemy!'
               : 'Zapis anulowany. Nie będziemy wysyłać newslettera.'
@@ -323,18 +339,10 @@ const handle: APIRoute = async (ctx) => {
           await tx
             .insert(t.inventory)
             .values({ productId: input.productId, available: 0 })
-            .onConflictDoNothing();
-          const [stock] = await tx
-            .update(t.inventory)
-            .set({ available: sql`${t.inventory.available}+${input.delta}`, updatedAt: new Date() })
-            .where(
-              and(
-                eq(t.inventory.productId, input.productId),
-                sql`${t.inventory.available}+${input.delta}>=0`,
-              ),
-            )
-            .returning();
-          if (!stock) throw new HttpError(409, 'Stan nie może być ujemny.');
+            .onDuplicateKeyUpdate({ set: { productId: sql`${t.inventory.productId}` } });
+          const [current] = await tx.select().from(t.inventory).where(eq(t.inventory.productId, input.productId)).for('update');
+          if (!current || current.available + input.delta < 0) throw new HttpError(409, 'Stan nie może być ujemny.');
+          await tx.update(t.inventory).set({ available: sql`${t.inventory.available}+${input.delta}`, updatedAt: new Date() }).where(eq(t.inventory.productId, input.productId));
           await tx.insert(t.inventoryMovements).values({
             productId: input.productId,
             quantity: input.delta,
@@ -399,12 +407,14 @@ const handle: APIRoute = async (ctx) => {
               throw new HttpError(409, 'Wysyłka wymaga opłaconego zamówienia lub pobrania.');
             if (input.status === 'shipped' && !input.tracking?.trim())
               throw new HttpError(400, 'Uzupełnij numer przesyłki.');
-            const [shipment] = await tx
+            const [existingShipment] = await tx.select().from(t.shipments).where(eq(t.shipments.orderId, order.id));
+            if (!existingShipment) throw new HttpError(400, 'Brak przesyłki w tym zamówieniu.');
+            await tx
               .update(t.shipments)
               .set({ status: input.status, tracking: input.tracking, updatedAt: new Date() })
               .where(eq(t.shipments.orderId, order.id))
-              .returning();
-            if (!shipment) throw new HttpError(400, 'Brak przesyłki w tym zamówieniu.');
+              ;
+            const shipment = { ...existingShipment, status: input.status, tracking: input.tracking };
             await enqueue(
               tx,
               `shipment:${shipment.id}:${input.status}:${input.tracking || ''}`,
@@ -485,9 +495,9 @@ export const ALL: APIRoute = async (ctx) => {
     ctx.request.method === 'GET'
       ? path === 'studio/orders' ||
         /^studio\/orders\/[^/]+$/.test(path) ||
-        (usesSanityOrders() && path === 'studio/inventory')
+        path === 'studio/inventory'
       : ctx.request.method === 'POST' &&
-        (path === 'studio/order' || (usesSanityOrders() && path === 'studio/inventory'));
+        (path === 'studio/order' || path === 'studio/inventory');
   if (!supported) return studioCors(json({ error: 'Nie znaleziono zasobu.' }, 404), origin);
   return studioCors(await handle(ctx), origin);
 };

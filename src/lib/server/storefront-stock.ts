@@ -4,7 +4,7 @@ import { env, isDemo } from './env';
 export async function storefrontStock(catalog: Product[]): Promise<Product[]> {
   if (
     isDemo() ||
-    env('SHOP_STORAGE', 'sanity') !== 'sanity' ||
+    env('SHOP_STORAGE', 'mariadb') !== 'sanity' ||
     !catalog.some((p) => p.productType === 'physical')
   )
     return catalog;

@@ -1,16 +1,17 @@
 services:
-  postgres:
-    image: postgres:17-alpine
+  mariadb:
+    image: mariadb:11.4
     environment:
-      POSTGRES_USER: tortowe
-      POSTGRES_PASSWORD: local-development-only
-      POSTGRES_DB: tortowe
+      MARIADB_DATABASE: dietetyk
+      MARIADB_USER: dietetyk
+      MARIADB_PASSWORD: local-development-only
+      MARIADB_ROOT_PASSWORD: local-root-only
     ports:
-      - '127.0.0.1:54329:5432'
+      - '127.0.0.1:3307:3306'
     volumes:
-      - tortowe_pg:/var/lib/postgresql/data
+      - dietetyk_mariadb:/var/lib/mysql
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U tortowe']
+      test: ['CMD-SHELL', 'mariadb-admin ping -h localhost -u dietetyk -plocal-development-only']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -20,4 +21,4 @@ services:
       - '127.0.0.1:1025:1025'
       - '127.0.0.1:8025:8025'
 volumes:
-  tortowe_pg:
+  dietetyk_mariadb:

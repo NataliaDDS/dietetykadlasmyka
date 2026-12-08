@@ -44,7 +44,7 @@ export const ALL: APIRoute = async ({ request }) => {
           salesEnabled: env('SALES_ENABLED') === 'true',
           merchantIdConfigured: Boolean(env('TPAY_MERCHANT_ID').trim()),
           securityCodeConfigured: Boolean(env('TPAY_SECURITY_CODE')),
-          sanityStorage: env('SHOP_STORAGE', 'sanity') === 'sanity',
+          sanityStorage: env('SHOP_STORAGE', 'mariadb') === 'sanity',
           mailConfigured: mailConfigured(),
           mailConnection,
         },

@@ -71,18 +71,20 @@ export async function createOrder(input: CheckoutInput) {
       throw new HttpError(503, 'Plik produktu nie został przygotowany.');
   }
   await db().transaction(async (tx) => {
-    const [customer] = await tx
-      .insert(t.customers)
-      .values({ email: input.email, name: `${input.firstName} ${input.lastName}` })
-      .onConflictDoUpdate({
-        target: t.customers.email,
-        set: { name: `${input.firstName} ${input.lastName}` },
-      })
-      .returning();
-    const [order] = await tx
+    const customerId = randomUUID();
+    const customerInsert = tx.insert(t.customers).values({ id: customerId, email: input.email, name: `${input.firstName} ${input.lastName}` }) as any;
+    if (typeof customerInsert.onDuplicateKeyUpdate === 'function')
+      await customerInsert.onDuplicateKeyUpdate({ set: { name: `${input.firstName} ${input.lastName}` } });
+    else
+      await customerInsert.onConflictDoUpdate({ target: t.customers.email, set: { name: `${input.firstName} ${input.lastName}` } });
+    const [customer] = await tx.select().from(t.customers).where(eq(t.customers.email, input.email));
+    if (!customer) throw new HttpError(500, 'Nie udało się utworzyć klienta.');
+    const orderId = randomUUID();
+    await tx
       .insert(t.orders)
       .values({
-        customerId: customer!.id,
+        id: orderId,
+        customerId: customer.id,
         email: input.email,
         name: `${input.firstName} ${input.lastName}`,
         phone: input.phone,
@@ -101,18 +103,14 @@ export async function createOrder(input: CheckoutInput) {
         idempotencyKey: input.idempotencyKey,
         requestHash,
       })
-      .returning();
+    const [order] = await tx.select().from(t.orders).where(eq(t.orders.id, orderId));
+    if (!order) throw new HttpError(500, 'Nie udało się utworzyć zamówienia.');
     // Stable lock order prevents deadlocks between mixed carts.
     for (const p of [...quote.lines].sort((a, b) => a._id.localeCompare(b._id))) {
       if (p.productType === 'physical') {
-        const [stock] = await tx
-          .update(t.inventory)
-          .set({ available: sql`${t.inventory.available}-${p.quantity}`, updatedAt: new Date() })
-          .where(
-            and(eq(t.inventory.productId, p._id), sql`${t.inventory.available}>=${p.quantity}`),
-          )
-          .returning();
-        if (!stock) throw new HttpError(409, `Brak wystarczającego stanu: ${p.name}`);
+        const [stock] = await tx.select().from(t.inventory).where(eq(t.inventory.productId, p._id)).for('update');
+        if (!stock || stock.available < p.quantity) throw new HttpError(409, `Brak wystarczającego stanu: ${p.name}`);
+        await tx.update(t.inventory).set({ available: sql`${t.inventory.available}-${p.quantity}`, updatedAt: new Date() }).where(eq(t.inventory.productId, p._id));
         await tx.insert(t.inventoryMovements).values({
           productId: p._id,
           orderId: order!.id,

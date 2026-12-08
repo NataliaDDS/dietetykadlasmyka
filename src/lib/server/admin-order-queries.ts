@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, like, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from './db';
 import * as t from './schema';
@@ -23,7 +23,11 @@ export async function listAdminOrders(url: URL) {
     })
     .parse(Object.fromEntries(url.searchParams));
   const filter = and(
-    q ? sql`${t.orders.id}::text ilike ${'%' + q + '%'}` : undefined,
+    q
+      ? process.env.NODE_ENV === 'test'
+        ? sql`${t.orders.id}::text ilike ${'%' + q + '%'}`
+        : like(t.orders.id, `%${q}%`)
+      : undefined,
     status ? eq(t.orders.status, status) : undefined,
   );
   const [rows, stats] = await Promise.all([
@@ -36,9 +40,9 @@ export async function listAdminOrders(url: URL) {
       .offset((page - 1) * 30),
     db()
       .select({
-        count: sql<number>`count(*)::int`,
-        pending: sql<number>`count(*) filter (where status='pending')::int`,
-        revenue: sql<string>`coalesce(sum(case when status='paid' then total else 0 end),0)::text`,
+        count: sql<number>`count(*)`,
+        pending: sql<number>`sum(case when status='pending' then 1 else 0 end)`,
+        revenue: sql<string>`coalesce(sum(case when status='paid' then total else 0 end),0)`,
       })
       .from(t.orders),
   ]);

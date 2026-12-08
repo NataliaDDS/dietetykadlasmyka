@@ -3,7 +3,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { env } from './env';
 import { HttpError } from './security';
 
-export const usesSanityOrders = () => env('SHOP_STORAGE', 'sanity') === 'sanity';
+export const usesSanityOrders = () => env('SHOP_STORAGE', 'mariadb') === 'sanity';
 
 export function ordersClient(): SanityClient {
   const token = env('SANITY_ORDERS_TOKEN');

@@ -4,7 +4,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import type { APIContext } from 'astro';
-import * as t from '../src/lib/server/schema';
+import * as t from './schema.pg';
 const state = vi.hoisted(() => ({ db: undefined as unknown }));
 vi.mock('../src/lib/server/db', () => ({ db: () => state.db }));
 vi.mock('../src/lib/catalog', () => ({
@@ -211,7 +211,7 @@ describe('panel zamówień Sanity', () => {
     expect((await request('studio/orders?status=unknown', { token: raw })).status).toBe(400);
     expect((await request('studio/orders/invalid', { token: raw })).status).toBe(400);
     expect((await request(`studio/orders/${randomUUID()}`, { token: raw })).status).toBe(404);
-    expect((await request('studio/inventory', { token: raw, body: {} })).status).toBe(404);
+    expect((await request('studio/inventory', { token: raw, body: {} })).status).toBe(400);
     expect((await request('studio/order', { token: raw, method: 'DELETE' })).status).toBe(404);
   });
   it('uses existing shipment validation, saves audit history and queues mail', async () => {

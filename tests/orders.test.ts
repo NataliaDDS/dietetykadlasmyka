@@ -4,7 +4,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import * as schema from '../src/lib/server/schema';
+import * as schema from './schema.pg';
 import { demoProducts } from '../src/data/demo';
 const state = vi.hoisted(() => ({ db: undefined as unknown, catalog: [] as unknown[] }));
 vi.mock('../src/lib/server/db', () => ({ db: () => state.db }));

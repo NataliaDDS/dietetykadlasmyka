@@ -1,12 +1,11 @@
-import postgres from 'postgres';
-import { drizzle } from 'drizzle-orm/postgres-js';
+import { drizzle } from 'drizzle-orm/mysql2';
 import * as schema from './schema';
 import { required } from './env';
 let instance: ReturnType<typeof drizzle<typeof schema>> | undefined;
 export function db() {
   return (instance ??= drizzle(
-    postgres(required('DATABASE_URL'), { max: 10, idle_timeout: 20, connect_timeout: 10 }),
-    { schema },
+    required('DATABASE_URL'),
+    { schema, mode: 'default' },
   ));
 }
 export type Tx = Parameters<Parameters<ReturnType<typeof db>['transaction']>[0]>[0];

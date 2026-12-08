@@ -2,11 +2,11 @@ import 'dotenv/config';
 import { defineConfig } from 'drizzle-kit';
 export default defineConfig({
   schema: './src/lib/server/schema.ts',
-  out: './drizzle',
-  dialect: 'postgresql',
+  out: './drizzle-mariadb',
+  dialect: 'mysql',
   dbCredentials: {
     url:
       process.env.DATABASE_URL ||
-      'postgres://tortowe:local-development-only@localhost:54329/tortowe',
+      'mysql://user:password@127.0.0.1:3306/dietetyk',
   },
 });

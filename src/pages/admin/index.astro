@@ -2,7 +2,7 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { db } from '../../lib/server/db';
 import { orders, orderItems, payments, emailOutbox } from '../../lib/server/schema';
-import { and, eq, desc, ilike, or, sql, isNull } from 'drizzle-orm';
+import { and, eq, desc, like, or, sql, isNull } from 'drizzle-orm';
 import { money } from '../../lib/types';
 const search = Astro.url.searchParams.get('q') || '',
   status = Astro.url.searchParams.get('status') || '';
@@ -10,9 +10,9 @@ const page = Math.max(1, Number(Astro.url.searchParams.get('p')) || 1);
 const filter = and(
   search
     ? or(
-        ilike(orders.email, `%${search}%`),
-        ilike(orders.name, `%${search}%`),
-        sql`${orders.id}::text ilike ${'%' + search + '%'}`,
+        like(orders.email, `%${search}%`),
+        like(orders.name, `%${search}%`),
+        like(orders.id, `%${search}%`),
       )
     : undefined,
   status ? eq(orders.status, status) : undefined,
@@ -27,13 +27,13 @@ const [list, stats, top, lastPayments, failedMail] = await Promise.all([
     .offset((page - 1) * 30),
   db()
     .select({
-      count: sql<number>`count(*)::int`,
-      revenue: sql<number>`coalesce(sum(case when status='paid' then total else 0 end),0)::bigint`,
-      pending: sql<number>`count(*) filter (where status='pending')::int`,
+      count: sql<number>`count(*)`,
+      revenue: sql<number>`coalesce(sum(case when status='paid' then total else 0 end),0)`,
+      pending: sql<number>`sum(case when status='pending' then 1 else 0 end)`,
     })
     .from(orders),
   db()
-    .select({ name: orderItems.name, quantity: sql<number>`sum(${orderItems.quantity})::int` })
+    .select({ name: orderItems.name, quantity: sql<number>`sum(${orderItems.quantity})` })
     .from(orderItems)
     .innerJoin(orders, eq(orders.id, orderItems.orderId))
     .where(eq(orders.status, 'paid'))
@@ -42,7 +42,7 @@ const [list, stats, top, lastPayments, failedMail] = await Promise.all([
     .limit(5),
   db().select().from(payments).orderBy(desc(payments.createdAt)).limit(5),
   db()
-    .select({ count: sql<number>`count(*)::int` })
+    .select({ count: sql<number>`count(*)` })
     .from(emailOutbox)
     .where(and(isNull(emailOutbox.sentAt), sql`${emailOutbox.attempts}>=12`)),
 ]);

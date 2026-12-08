@@ -12,13 +12,13 @@ export function emailTemplate(title: string, body: string) {
   return `<!doctype html><html lang="pl"><body style="margin:0;background:#f7f6f4;color:#2d2f30;font-family:Arial,sans-serif"><div style="max-width:580px;margin:40px auto;padding:40px;background:#fff"><p style="font-family:Georgia,serif;letter-spacing:2px">DIETETYKA DLA SMYKA</p><h1 style="font:32px Georgia,serif">${escapeHtml(title)}</h1>${body}<hr style="border:0;border-top:1px solid #e5ded7;margin:32px 0"><p style="font-size:12px;color:#646464">Dziękujemy za zaufanie.<br>Dietetyka dla Smyka</p></div></body></html>`;
 }
 export async function enqueue(tx: Tx, key: string, to: string, subject: string, body: string) {
-  await tx
-    .insert(emailOutbox)
-    .values({ key, to, subject, html: emailTemplate(subject, body) })
-    .onConflictDoNothing();
+  const insert = tx.insert(emailOutbox).values({ key, to, subject, html: emailTemplate(subject, body) }) as any;
+  if (typeof insert.onDuplicateKeyUpdate === 'function')
+    await insert.onDuplicateKeyUpdate({ set: { key: sql`${emailOutbox.key}` } });
+  else await insert.onConflictDoNothing();
 }
 export async function processOutbox() {
-  if (env('SHOP_STORAGE', 'sanity') === 'sanity') {
+  if (env('SHOP_STORAGE', 'mariadb') === 'sanity') {
     const { processSanityOutbox } = await import('./sanity-shop-jobs');
     return processSanityOutbox();
   }

@@ -18,7 +18,7 @@ API: katalog/wycena, checkout, odczyt statusu za tokenem, pobieranie, newsletter
 
 ## Podział odpowiedzialności
 
-Astro SSR + adapter Node: HTML, API i panel. Natywne komponenty Astro i małe skrypty TypeScript, bez Reacta w sklepie. Sanity Studio używa Reacta. Sanity dostarcza katalog i treść; produkcyjny checkout odczytuje świeże dane bez CDN. PostgreSQL jest źródłem prawdy o zamówieniach i dostępnych stanach. Stany początkowe w CMS służą wyłącznie inicjalizacji magazynu; dalsze korekty przez panel i rejestr ruchów.
+Astro SSR + adapter Node: HTML, API i panel. Natywne komponenty Astro i małe skrypty TypeScript, bez Reacta w sklepie. Sanity Studio używa Reacta. Sanity dostarcza katalog i treść; produkcyjny checkout odczytuje świeże dane bez CDN. MariaDB jest źródłem prawdy o zamówieniach i dostępnych stanach. Stany początkowe w CMS służą wyłącznie inicjalizacji magazynu; dalsze korekty przez panel i rejestr ruchów.
 
 Drizzle: transakcje, blokady rekordów magazynu i unikalne klucze idempotencji. Rezerwacja pomniejsza dostępny stan jeden raz. Anulowanie zwalnia rezerwację. Powrót przeglądarki nie potwierdza płatności.
 
@@ -26,7 +26,7 @@ Tpay: planowana integracja. Adapter poprzedniego operatora i jego callback usuni
 
 Ebooki: prywatny bucket S3-compatible. Losowy token 256-bit, w bazie hash, ważność ograniczona; krótko ważny podpisany URL generowany dopiero po sprawdzeniu uprawnienia. W bazie outbox przechowuje treść e-maila i ponawia wysyłkę z backoff. SMTP może dostarczyć duplikat po awarii między wysyłką i zapisem — gwarancja at-least-once, nie exactly-once.
 
-Admin: scrypt, losowe sesje przechowywane jako hash, HttpOnly/SameSite/secure cookie, weryfikacja Origin dla mutacji, limity w PostgreSQL, kontrola uprawnień na serwerze i audit log. Brak domyślnego hasła. Konto tworzy skrypt CLI.
+Admin: scrypt, losowe sesje przechowywane jako hash, HttpOnly/SameSite/secure cookie, weryfikacja Origin dla mutacji, limity w MariaDB, kontrola uprawnień na serwerze i audit log. Brak domyślnego hasła. Konto tworzy skrypt CLI.
 
 ## Komponenty
 
@@ -48,4 +48,4 @@ customers 1:N orders 1:N order_items. orders 1:1 payments, 1:N payment_events, 1
 
 ## Konfiguracja i decyzje właściciela
 
-Potrzebne: Sanity project/dataset, PostgreSQL, SMTP, prywatny bucket, Tpay sandbox/production (po implementacji adaptera), domena HTTPS, dane firmy, treść regulaminu/prywatności, metody dostaw, rzeczywiste produkty/PDF/zdjęcia, stawki podatku, zweryfikowane opinie i social media. Nie wymyślamy danych firmy ani opinii. Dane demonstracyjne i koncepcyjne zdjęcia nie trafiają do produkcyjnego checkoutu. Sprzedaż pozostaje wyłączona do jawnej konfiguracji.
+Potrzebne: Sanity project/dataset, MariaDB, SMTP, prywatny bucket, Tpay sandbox/production (po implementacji adaptera), domena HTTPS, dane firmy, treść regulaminu/prywatności, metody dostaw, rzeczywiste produkty/PDF/zdjęcia, stawki podatku, zweryfikowane opinie i social media. Nie wymyślamy danych firmy ani opinii. Dane demonstracyjne i koncepcyjne zdjęcia nie trafiają do produkcyjnego checkoutu. Sprzedaż pozostaje wyłączona do jawnej konfiguracji.

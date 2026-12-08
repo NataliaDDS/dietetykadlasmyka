@@ -1,23 +1,21 @@
 # Wdrożenie i odbiór
 
-## Aktualne wdrożenie: Sanity + Netlify
+## Aktualne wdrożenie: Sanity + MariaDB
 
-Sklep korzysta domyślnie z `SHOP_STORAGE=sanity`. **PostgreSQL nie jest wymagany
-do zamówień.** Wykonaj [instrukcję konfiguracji zamówień w Sanity](SANITY-ORDERS.md).
-Obejmuje prywatny zbiór, szyfrowanie danych klienta, magazyn w Studio oraz
-funkcję `shop-outbox` uruchamianą co minutę na Netlify. `/admin` przekierowuje
-do Sanity; nie twórz drugiego konta administratora.
+Sklep korzysta domyślnie z `SHOP_STORAGE=mariadb`. Sanity dostarcza katalog,
+ceny i treści, natomiast MariaDB przechowuje zamówienia, magazyn, sesje
+panelu i kolejkę e-maili. **Płatny plan Sanity ani prywatny dataset `orders` nie
+są wymagane.**
 
 Aktualne wdrożenie działa na SEOHOST (Node SSR). Płatności Tpay dla e-booków:
 [konfiguracja i odbiór](tpay-ebook.md). Poniższe sekcje Netlify opisują starsze wdrożenie.
 
-Poniższe instrukcje PostgreSQL, migracji, seeda, kont `/admin` i workera SQL
-dotyczą wyłącznie starszego adaptera `SHOP_STORAGE=postgres`. Nie stosuj ich
-do obecnego wdrożenia Sanity.
+Konfiguracja `SHOP_STORAGE=sanity` pozostaje opcjonalnym trybem dla projektu
+z planem Sanity obsługującym prywatne datasety. Nie ustawiaj go na planie Free.
 
 ## Środowisko
 
-Node 24, PostgreSQL 17 (lub kompatybilny wspierany serwer), proces HTTP Astro SSR, osobny proces workera SMTP, uzgadnianie płatności online do wdrożenia wraz z Tpay. Studio Sanity ma zakładkę „Zamówienia”, która łączy się z API sklepu i wymaga działającego serwera sklepu oraz PostgreSQL.
+Node 24, MariaDB 10.6+ (na SEOHOST: MariaDB 11.4), proces HTTP Astro SSR, osobny proces workera SMTP, uzgadnianie płatności online do wdrożenia wraz z Tpay. Studio Sanity ma zakładkę „Zamówienia”, która łączy się z API sklepu i wymaga działającego serwera sklepu oraz MariaDB.
 
 ### Netlify
 
@@ -25,7 +23,7 @@ Repozytorium ma `netlify.toml` z build command `npm run build`, publish director
 
 W Site configuration → Environment variables ustaw produkcyjne wartości wymagane przez `.env.example`, w szczególności `APP_ENV=production`, `DEMO_CATALOG=false`, `SITE_URL`, `DATABASE_URL`, `SANITY_PROJECT_ID` i `SANITY_DATASET`. Dodaj `SANITY_READ_TOKEN`, jeśli dataset wymaga uwierzytelnionego odczytu. Zmienne sprzedażowe ustawiaj dopiero po wdrożeniu i odbiorze Tpay oraz skonfigurowaniu S3, SMTP i dokumentów prawnych. Nie ustawiaj sekretów jako zmiennych `PUBLIC_*`.
 
-Dla magazynu Sanity Netlify uruchamia funkcję `shop-outbox` co minutę. Starszy adapter PostgreSQL wymaga osobnego procesu `worker:start`. Dawny job uzgadniania płatności usunięto; harmonogram uzgadniania Tpay będzie częścią przyszłej integracji. Sam udany deploy nie oznacza gotowości sklepu do przyjmowania płatności online.
+Dla MariaDB funkcja `shop-outbox` może uruchamiać kolejkę SMTP co minutę na Netlify; na SEOHOST możesz zamiast niej uruchomić `npm run worker:start`. Sam udany deploy nie oznacza gotowości sklepu do przyjmowania płatności online.
 
 W konfiguracji witryny wybierz Node 24; `netlify.toml` i `.nvmrc` ustawiają tę wersję również dla buildów. Nie ustawiaj osobnego katalogu funkcji. Widoczność logów deployów ustaw jako prywatną.
 
@@ -49,6 +47,10 @@ Wydarzenie Google zawiera imię i adres e-mail podane w formularzu. Uwzględnij 
 
 ## Sanity
 
+Sanity nie przechowuje danych zamówień ani stanów magazynowych. Dla trybu
+MariaDB wymagane są `SHOP_STORAGE=mariadb`, `DATABASE_URL`, migracje Drizzle
+oraz jednorazowe `npm run db:seed`. Konta panelu tworzy `npm run admin:create`.
+
 ### Zamówienia w Studio
 
 1. Wdróż serwer sklepu z endpointami `/api/studio/*`. W jego środowisku ustaw `SANITY_STUDIO_ORIGINS=https://dietetyka-dla-smyka.sanity.studio`. Dodatkowe zaufane adresy podawaj po przecinku, bez końcowego ukośnika. Lokalny `http://localhost:3333` jest dozwolony wyłącznie poza `APP_ENV=production`.
@@ -56,7 +58,7 @@ Wydarzenie Google zawiera imię i adres e-mail podane w formularzu. Uwzględnij 
 3. Wykonaj `npm run studio:deploy`. Zaloguj się do Sanity jako administrator projektu `fip0o8g2` i otwórz zakładkę „Zamówienia”. Panel korzysta automatycznie z sesji Sanity, bez osobnego konta lub hasła do sklepu. API sprawdza token i rolę administratora po stronie Sanity przy każdym żądaniu. Redaktorzy i tokeny robotów nie mają dostępu do zamówień.
 4. Sprawdź listę, filtr i szczegóły zamówienia. Na zamówieniu testowym sprawdź aktualizację przesyłki oraz dostarczenie powiadomienia przez worker SMTP.
 
-Panel pokazuje zamówienia bezpośrednio z PostgreSQL; nie kopiuje danych klientów do datasetu Sanity. Korzysta z tych samych operacji realizacji co `/admin`. Studio używa `auth.loginMethod: 'token'`; panel przekazuje aktualny token sesji Sanity wyłącznie do skonfigurowanego API sklepu, które weryfikuje go w Sanity. Nie tworzy dodatkowej sesji ani konta administratora w bazie sklepu. Historia działań zapisuje identyfikator Sanity w `audit_logs.data.sanityUserId`, z pustym `adminId`. Wylogowanie odbywa się przez menu konta Sanity. Brak adresu sklepu wyświetla ekran konfiguracji. API zwraca wyłącznie potrzebne dane zamówienia, bez tokenów płatniczych, hashy dostępu i kluczy prywatnych plików. Osobny panel `/admin` zachowuje dotychczasowe logowanie i jest opcjonalny przy pracy przez Studio.
+Panel pokazuje zamówienia bezpośrednio z MariaDB; nie kopiuje danych klientów do datasetu Sanity. Korzysta z tych samych operacji realizacji co `/admin`. Studio używa `auth.loginMethod: 'token'`; panel przekazuje aktualny token sesji Sanity wyłącznie do skonfigurowanego API sklepu, które weryfikuje go w Sanity. Nie tworzy dodatkowej sesji ani konta administratora w bazie sklepu. Historia działań zapisuje identyfikator Sanity w `audit_logs.data.sanityUserId`, z pustym `adminId`. Wylogowanie odbywa się przez menu konta Sanity. Brak adresu sklepu wyświetla ekran konfiguracji. API zwraca wyłącznie potrzebne dane zamówienia, bez tokenów płatniczych, hashy dostępu i kluczy prywatnych plików. Osobny panel `/admin` zachowuje dotychczasowe logowanie i jest opcjonalny przy pracy przez Studio.
 
 `SANITY_PROJECT_ID`, `SANITY_DATASET`, opcjonalny serwerowy token odczytu. Studio: `npm run studio` lub `npm run studio:build`; projekt musi istnieć w Sanity, a redaktor musi być do niego zaproszony. Dodaj do CORS wyłącznie adresy własnego Studio. Token zapisu potrzebny jedynie do jawnego seeda datasetu development; nie wystawiaj go frontendowi. Dane prawne są dokumentami `page` o slugach `regulamin`, `polityka-prywatnosci`, `dostawa-i-zwroty`.
 
@@ -81,7 +83,7 @@ Ustaw prawdziwy SMTP i zweryfikowaną domenę nadawcy. Dopiero po publikacji pol
 ## Odbiór przed przyjmowaniem pieniędzy
 
 - Rzeczywisty sandbox: ebook, produkt fizyczny, koszyk mieszany, przerwanie płatności, ponowiony callback, timeout i ponowne uzgodnienie.
-- Natywny PostgreSQL: równoczesne zakupy ostatniej sztuki, restart procesu podczas transakcji, restore backupu. PGlite sprawdza SQL i transakcje lokalnie, ale nie zastępuje testu wielu połączeń na serwerze docelowym.
+- Natywna MariaDB: równoczesne zakupy ostatniej sztuki, restart procesu podczas transakcji, restore backupu. PGlite sprawdza logikę lokalnie, ale nie zastępuje testu wielu połączeń na serwerze docelowym.
 - SMTP: faktyczne dostarczenie, spam, awaria i retry, wielokrotne ebooki, ponowne linki.
 - S3: prywatność bucketu, wygasanie URL, nieaktywny token, zablokowane uprawnienie.
 - Konto admina: hasło, wygasanie sesji, CSRF, rate limiting, historia działań i uprawnienia redaktorów Sanity.

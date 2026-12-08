@@ -1,10 +1,10 @@
-Sklep w Astro SSR + TypeScript, Tailwind CSS 4 i GSAP/ScrollTrigger, z Sanity Studio, PostgreSQL/Drizzle, planowaną integracją Tpay, prywatnymi ebookami i osobnym panelem zamówień.
+Sklep w Astro SSR + TypeScript, Tailwind CSS 4 i GSAP/ScrollTrigger, z Sanity Studio, MariaDB/Drizzle, planowaną integracją Tpay, prywatnymi ebookami i osobnym panelem zamówień.
 
 ## Wdrożenie na Netlify
 
 Repozytorium jest skonfigurowane do builda SSR na Netlify (`netlify.toml`, Node 24/npm 11). Netlify automatycznie używa adaptera Astro Netlify; poza Netlify lokalny build nadal używa adaptera Node. Ustaw wymagane zmienne z `.env.example` w Netlify Site configuration → Environment variables. Ustaw `SITE_URL` na publiczny adres HTTPS. Płatności online wymagają wdrożenia i odbioru integracji Tpay. Pobranie wymaga skonfigurowanego magazynu zamówień, Sanity i SMTP.
 
-Netlify obsługuje SSR oraz funkcję `shop-outbox` dla zamówień Sanity. Starszy adapter PostgreSQL wymaga osobnego workera SMTP. Dawne zadanie uzgadniania płatności usunięto. Szczegóły: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Netlify obsługuje SSR oraz funkcję `shop-outbox` dla kolejki SMTP MariaDB. Sanity jest używane do katalogu i treści, a MariaDB przechowuje zamówienia, magazyn i dane panelu, więc sklep nie wymaga płatnego planu Sanity. Szczegóły: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 **Płatności online są wyłączone do czasu wdrożenia Tpay**, również przy `SALES_ENABLED=true`. Pobranie działa niezależnie dla produktów fizycznych. Wymagana jest konfiguracja kont właściciela i testy odbiorowe; sam deploy nie oznacza gotowości produkcyjnej.
 
@@ -45,7 +45,7 @@ docker compose up -d
 .\dev.ps1 db:seed
 ```
 
-Baza lokalna nasłuchuje na `127.0.0.1:54329`. Mailpit: SMTP `1025`, podgląd wiadomości http://localhost:8025. Hasło w compose jest wyłącznie dla lokalnego środowiska, nie do produkcji.
+Baza lokalna MariaDB nasłuchuje na `127.0.0.1:3307`. Mailpit: SMTP `1025`, podgląd wiadomości http://localhost:8025. Hasło w compose jest wyłącznie dla lokalnego środowiska, nie do produkcji.
 
 W `.env` lub zmiennych procesu ustaw tymczasowo `ADMIN_EMAIL` i `ADMIN_PASSWORD` (min. 14 znaków), wykonaj `.\dev.ps1 admin:create`, potem usuń hasło z konfiguracji. Nie podawaj sekretów w czacie ani argumentach poleceń.
 
@@ -53,7 +53,7 @@ W `.env` lub zmiennych procesu ustaw tymczasowo `ADMIN_EMAIL` i `ADMIN_PASSWORD`
 .\dev.ps1 worker              # przetwarzanie kolejki maili
 ```
 
-Sanity jest źródłem treści i cen. Dostępny stan magazynowy jest w PostgreSQL, a nie w publicznym polu `stock` z CMS. Seed inicjuje tylko brakujące rekordy. Korekty wykonuj w `/admin/magazyn`.
+Sanity jest źródłem treści i cen. Dostępny stan magazynowy jest w MariaDB, a nie w publicznym polu `stock` z CMS. Seed inicjuje tylko brakujące rekordy. Korekty wykonuj w `/admin/magazyn`.
 
 ## Polecenia
 
