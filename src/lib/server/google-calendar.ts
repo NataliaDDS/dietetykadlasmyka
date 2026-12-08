@@ -28,8 +28,19 @@ async function config(): Promise<GoogleConfig> {
   const email = env('GOOGLE_SERVICE_ACCOUNT_EMAIL');
   const privateKey = env('GOOGLE_PRIVATE_KEY').replace(/\\n/g, '\n');
   const calendarId = env('GOOGLE_CALENDAR_ID');
+  const hasServiceAccountConfig = Boolean(email || privateKey);
   const clientId = env('GOOGLE_OAUTH_CLIENT_ID');
   const clientSecret = env('GOOGLE_OAUTH_CLIENT_SECRET');
+  // A service account keeps booking independent from the Sanity private
+  // dataset used by the optional OAuth storage. If any service-account value
+  // is present, require the complete configuration instead of silently
+  // falling back to OAuth.
+  if (hasServiceAccountConfig) {
+    if (!email || !privateKey || !calendarId) {
+      throw new Error('Google Calendar service account configuration is incomplete.');
+    }
+    return { email, privateKey, calendarId };
+  }
   const refreshToken =
     env('GOOGLE_OAUTH_STORAGE') === 'sanity'
       ? await (await import('./google-oauth')).storedRefreshToken()
@@ -45,10 +56,7 @@ async function config(): Promise<GoogleConfig> {
       oauth: { clientId, clientSecret, refreshToken },
     };
   }
-  if (!email || !privateKey || !calendarId) {
-    throw new Error('Google Calendar is not configured.');
-  }
-  return { email, privateKey, calendarId };
+  throw new Error('Google Calendar is not configured.');
 }
 
 function base64Url(value: string | Buffer) {

@@ -23,6 +23,32 @@ afterEach(() => {
 });
 
 describe('Google Calendar OAuth', () => {
+  it('uses a complete service account without reading OAuth credentials from Sanity', async () => {
+    const { generateKeyPairSync } = await import('node:crypto');
+    const { privateKey } = generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    });
+    vi.stubEnv('GOOGLE_SERVICE_ACCOUNT_EMAIL', 'calendar@example.test');
+    vi.stubEnv('GOOGLE_PRIVATE_KEY', privateKey as string);
+    vi.stubEnv('GOOGLE_OAUTH_STORAGE', 'sanity');
+    vi.stubEnv('GOOGLE_OAUTH_CLIENT_ID', '');
+    vi.stubEnv('GOOGLE_OAUTH_CLIENT_SECRET', '');
+
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/token')) {
+        const body = String(init?.body);
+        expect(body).toContain('urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer');
+        return Response.json({ access_token: 'service-account-token', expires_in: 3600 });
+      }
+      return Response.json({ calendars: { 'owner@example.test': { busy: [] } } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(getGoogleBusy(start, end)).resolves.toEqual([]);
+    expect(fetchMock).toHaveBeenCalled();
+  });
+
   it('refreshes without a service account, reuses tokens and renews before expiry for reads and writes', async () => {
     vi.useFakeTimers();
     let refreshes = 0;

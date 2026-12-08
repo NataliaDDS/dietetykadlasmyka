@@ -93,3 +93,20 @@ callbackiem 127.0.0.1 i GOOGLE_OAUTH_STORAGE=env. Nie jest częścią procedury 
 
 Dokumentacja: https://developers.google.com/identity/protocols/oauth2/web-server
 oraz https://developers.google.com/identity/protocols/oauth2#expiration.
+
+## Rezerwacje bez płatnego planu Sanity
+
+Jeżeli projekt Sanity działa na planie Free, można pominąć OAuth przechowywany
+w Sanity i użyć konta usługi Google. Ustaw na serwerze:
+
+```dotenv
+GOOGLE_SERVICE_ACCOUNT_EMAIL=<adres konta usługi>
+GOOGLE_PRIVATE_KEY=<klucz prywatny konta usługi>
+GOOGLE_CALENDAR_ID=<ID kalendarza>
+```
+
+Udostępnij wskazany kalendarz adresowi konta usługi z uprawnieniem pozwalającym
+na zarządzanie wydarzeniami. Kompletna konfiguracja konta usługi ma pierwszeństwo
+przed `GOOGLE_OAUTH_STORAGE=sanity`, więc rezerwacje nie sprawdzają prywatności
+datasetu `orders`. Klucz pozostaje wyłącznie w zmiennych serwerowych i nie może
+mieć prefiksu `PUBLIC_`.
