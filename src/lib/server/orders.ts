@@ -2,7 +2,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { db, type Tx } from './db';
 import * as t from './schema';
-import { products, contentPage, settings } from '../catalog';
+import { products, contentPage } from '../catalog';
 import { calculate } from './pricing';
 import type { CheckoutInput } from './checkout-input';
 import { hash, HttpError } from './security';
@@ -42,18 +42,12 @@ export async function createOrder(input: CheckoutInput) {
       return { redirect: payment.token };
     throw new HttpError(409, 'Zamówienie już istnieje. Sprawdź jego status przed kolejną próbą.');
   }
-  const [catalog, legal, privacy, company] = await Promise.all([
+  const [catalog, legal, privacy] = await Promise.all([
     products(true),
     contentPage('regulamin'),
     contentPage('polityka-prywatnosci'),
-    settings(),
   ]);
-  if (
-    !legal?.content?.length ||
-    !privacy?.content?.length ||
-    !company.email ||
-    !company.companyName
-  )
+  if (!legal?.content?.length || !privacy?.content?.length)
     throw new HttpError(503, 'Sklep jest w trakcie przygotowania.');
   const quote = calculate(input.items, catalog, input.shippingMethod);
   if (input.paymentMethod === 'cod') {
