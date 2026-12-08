@@ -7,7 +7,7 @@ CREATE TABLE `admin_sessions` (
 	CONSTRAINT `admin_sessions_id` PRIMARY KEY(`id`),
 	CONSTRAINT `admin_sessions_hash_unique` UNIQUE(`hash`)
 );
---> statement-breakpoint
+
 CREATE TABLE `admin_users` (
 	`id` char(36) NOT NULL,
 	`email` varchar(191) NOT NULL,
@@ -17,7 +17,7 @@ CREATE TABLE `admin_users` (
 	CONSTRAINT `admin_users_id` PRIMARY KEY(`id`),
 	CONSTRAINT `admin_users_email_unique` UNIQUE(`email`)
 );
---> statement-breakpoint
+
 CREATE TABLE `audit_logs` (
 	`id` char(36) NOT NULL,
 	`admin_id` char(36),
@@ -27,7 +27,7 @@ CREATE TABLE `audit_logs` (
 	`created_at` timestamp NOT NULL DEFAULT (now()),
 	CONSTRAINT `audit_logs_id` PRIMARY KEY(`id`)
 );
---> statement-breakpoint
+
 CREATE TABLE `bookings` (
 	`id` char(36) NOT NULL,
 	`name` varchar(191) NOT NULL,
@@ -42,7 +42,7 @@ CREATE TABLE `bookings` (
 	CONSTRAINT `booking_start_at_unique` UNIQUE(`start_at`),
 	CONSTRAINT `booking_end_after_start` CHECK(`bookings`.`end_at` > `bookings`.`start_at`)
 );
---> statement-breakpoint
+
 CREATE TABLE `customers` (
 	`id` char(36) NOT NULL,
 	`email` varchar(191) NOT NULL,
@@ -51,7 +51,7 @@ CREATE TABLE `customers` (
 	CONSTRAINT `customers_id` PRIMARY KEY(`id`),
 	CONSTRAINT `customers_email_unique` UNIQUE(`email`)
 );
---> statement-breakpoint
+
 CREATE TABLE `download_tokens` (
 	`id` char(36) NOT NULL,
 	`entitlement_id` char(36) NOT NULL,
@@ -61,7 +61,7 @@ CREATE TABLE `download_tokens` (
 	CONSTRAINT `download_tokens_id` PRIMARY KEY(`id`),
 	CONSTRAINT `download_tokens_hash_unique` UNIQUE(`hash`)
 );
---> statement-breakpoint
+
 CREATE TABLE `email_outbox` (
 	`id` char(36) NOT NULL,
 	`key` varchar(191) NOT NULL,
@@ -76,7 +76,7 @@ CREATE TABLE `email_outbox` (
 	CONSTRAINT `email_outbox_id` PRIMARY KEY(`id`),
 	CONSTRAINT `email_outbox_key_unique` UNIQUE(`key`)
 );
---> statement-breakpoint
+
 CREATE TABLE `digital_entitlements` (
 	`id` char(36) NOT NULL,
 	`order_id` char(36) NOT NULL,
@@ -87,7 +87,7 @@ CREATE TABLE `digital_entitlements` (
 	CONSTRAINT `digital_entitlements_id` PRIMARY KEY(`id`),
 	CONSTRAINT `digital_entitlements_item_id_unique` UNIQUE(`item_id`)
 );
---> statement-breakpoint
+
 CREATE TABLE `inventory` (
 	`product_id` varchar(191) NOT NULL,
 	`available` int NOT NULL,
@@ -95,7 +95,7 @@ CREATE TABLE `inventory` (
 	CONSTRAINT `inventory_product_id` PRIMARY KEY(`product_id`),
 	CONSTRAINT `inventory_nonnegative` CHECK(`inventory`.`available` >= 0)
 );
---> statement-breakpoint
+
 CREATE TABLE `inventory_movements` (
 	`id` char(36) NOT NULL,
 	`product_id` varchar(191) NOT NULL,
@@ -107,7 +107,7 @@ CREATE TABLE `inventory_movements` (
 	CONSTRAINT `inventory_movements_id` PRIMARY KEY(`id`),
 	CONSTRAINT `inventory_movements_key_unique` UNIQUE(`key`)
 );
---> statement-breakpoint
+
 CREATE TABLE `newsletter_subscribers` (
 	`id` char(36) NOT NULL,
 	`email` varchar(191) NOT NULL,
@@ -119,7 +119,7 @@ CREATE TABLE `newsletter_subscribers` (
 	CONSTRAINT `newsletter_subscribers_id` PRIMARY KEY(`id`),
 	CONSTRAINT `newsletter_subscribers_email_unique` UNIQUE(`email`)
 );
---> statement-breakpoint
+
 CREATE TABLE `order_items` (
 	`id` char(36) NOT NULL,
 	`order_id` char(36) NOT NULL,
@@ -135,7 +135,7 @@ CREATE TABLE `order_items` (
 	CONSTRAINT `order_product_unique` UNIQUE(`order_id`,`product_id`),
 	CONSTRAINT `item_quantity_positive` CHECK(`order_items`.`quantity` > 0)
 );
---> statement-breakpoint
+
 CREATE TABLE `orders` (
 	`id` char(36) NOT NULL,
 	`customer_id` char(36) NOT NULL,
@@ -160,7 +160,7 @@ CREATE TABLE `orders` (
 	CONSTRAINT `orders_idempotency_key_unique` UNIQUE(`idempotency_key`),
 	CONSTRAINT `order_total_positive` CHECK(`orders`.`total` > 0)
 );
---> statement-breakpoint
+
 CREATE TABLE `payment_events` (
 	`id` char(36) NOT NULL,
 	`order_id` char(36),
@@ -171,7 +171,7 @@ CREATE TABLE `payment_events` (
 	CONSTRAINT `payment_events_id` PRIMARY KEY(`id`),
 	CONSTRAINT `payment_events_event_key_unique` UNIQUE(`event_key`)
 );
---> statement-breakpoint
+
 CREATE TABLE `payments` (
 	`id` char(36) NOT NULL,
 	`order_id` char(36) NOT NULL,
@@ -186,14 +186,14 @@ CREATE TABLE `payments` (
 	CONSTRAINT `payments_session_id_unique` UNIQUE(`session_id`),
 	CONSTRAINT `payments_p24_order_id_unique` UNIQUE(`p24_order_id`)
 );
---> statement-breakpoint
+
 CREATE TABLE `rate_limits` (
 	`key` char(64) NOT NULL,
 	`count` int NOT NULL,
 	`reset_at` timestamp NOT NULL,
 	CONSTRAINT `rate_limits_key` PRIMARY KEY(`key`)
 );
---> statement-breakpoint
+
 CREATE TABLE `shipments` (
 	`id` char(36) NOT NULL,
 	`order_id` char(36) NOT NULL,
@@ -203,17 +203,17 @@ CREATE TABLE `shipments` (
 	CONSTRAINT `shipments_id` PRIMARY KEY(`id`),
 	CONSTRAINT `shipments_order_id_unique` UNIQUE(`order_id`)
 );
---> statement-breakpoint
-ALTER TABLE `admin_sessions` ADD CONSTRAINT `admin_sessions_user_id_admin_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `admin_users`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE `audit_logs` ADD CONSTRAINT `audit_logs_admin_id_admin_users_id_fk` FOREIGN KEY (`admin_id`) REFERENCES `admin_users`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE `audit_logs` ADD CONSTRAINT `audit_logs_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE `download_tokens` ADD CONSTRAINT `download_tokens_entitlement_id_digital_entitlements_id_fk` FOREIGN KEY (`entitlement_id`) REFERENCES `digital_entitlements`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE `digital_entitlements` ADD CONSTRAINT `digital_entitlements_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE `digital_entitlements` ADD CONSTRAINT `digital_entitlements_item_id_order_items_id_fk` FOREIGN KEY (`item_id`) REFERENCES `order_items`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE `inventory_movements` ADD CONSTRAINT `inventory_movements_product_id_inventory_product_id_fk` FOREIGN KEY (`product_id`) REFERENCES `inventory`(`product_id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE `inventory_movements` ADD CONSTRAINT `inventory_movements_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE `order_items` ADD CONSTRAINT `order_items_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE `orders` ADD CONSTRAINT `orders_customer_id_customers_id_fk` FOREIGN KEY (`customer_id`) REFERENCES `customers`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE `payment_events` ADD CONSTRAINT `payment_events_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE `payments` ADD CONSTRAINT `payments_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+
+ALTER TABLE `admin_sessions` ADD CONSTRAINT `admin_sessions_user_id_admin_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `admin_users`(`id`) ON DELETE no action ON UPDATE no action;
+ALTER TABLE `audit_logs` ADD CONSTRAINT `audit_logs_admin_id_admin_users_id_fk` FOREIGN KEY (`admin_id`) REFERENCES `admin_users`(`id`) ON DELETE no action ON UPDATE no action;
+ALTER TABLE `audit_logs` ADD CONSTRAINT `audit_logs_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action;
+ALTER TABLE `download_tokens` ADD CONSTRAINT `download_tokens_entitlement_id_digital_entitlements_id_fk` FOREIGN KEY (`entitlement_id`) REFERENCES `digital_entitlements`(`id`) ON DELETE no action ON UPDATE no action;
+ALTER TABLE `digital_entitlements` ADD CONSTRAINT `digital_entitlements_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action;
+ALTER TABLE `digital_entitlements` ADD CONSTRAINT `digital_entitlements_item_id_order_items_id_fk` FOREIGN KEY (`item_id`) REFERENCES `order_items`(`id`) ON DELETE no action ON UPDATE no action;
+ALTER TABLE `inventory_movements` ADD CONSTRAINT `inventory_movements_product_id_inventory_product_id_fk` FOREIGN KEY (`product_id`) REFERENCES `inventory`(`product_id`) ON DELETE no action ON UPDATE no action;
+ALTER TABLE `inventory_movements` ADD CONSTRAINT `inventory_movements_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action;
+ALTER TABLE `order_items` ADD CONSTRAINT `order_items_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action;
+ALTER TABLE `orders` ADD CONSTRAINT `orders_customer_id_customers_id_fk` FOREIGN KEY (`customer_id`) REFERENCES `customers`(`id`) ON DELETE no action ON UPDATE no action;
+ALTER TABLE `payment_events` ADD CONSTRAINT `payment_events_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action;
+ALTER TABLE `payments` ADD CONSTRAINT `payments_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action;
 ALTER TABLE `shipments` ADD CONSTRAINT `shipments_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action;
