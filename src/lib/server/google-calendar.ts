@@ -31,8 +31,7 @@ async function config(): Promise<GoogleConfig> {
   const hasServiceAccountConfig = Boolean(email || privateKey);
   const clientId = env('GOOGLE_OAUTH_CLIENT_ID');
   const clientSecret = env('GOOGLE_OAUTH_CLIENT_SECRET');
-  // A service account keeps booking independent from the Sanity private
-  // dataset used by the optional OAuth storage. If any service-account value
+  // Service accounts do not require persisted OAuth tokens. If any service-account value
   // is present, require the complete configuration instead of silently
   // falling back to OAuth.
   if (hasServiceAccountConfig) {
@@ -41,8 +40,12 @@ async function config(): Promise<GoogleConfig> {
     }
     return { email, privateKey, calendarId };
   }
+  const storage = env('GOOGLE_OAUTH_STORAGE', 'mariadb');
+  if (storage !== 'mariadb' && storage !== 'env') {
+    throw new Error('Set GOOGLE_OAUTH_STORAGE=mariadb and reconnect Google Calendar.');
+  }
   const refreshToken =
-    env('GOOGLE_OAUTH_STORAGE') === 'sanity'
+    storage === 'mariadb'
       ? await (await import('./google-oauth')).storedRefreshToken()
       : env('GOOGLE_OAUTH_REFRESH_TOKEN');
   if (clientId || clientSecret || refreshToken) {

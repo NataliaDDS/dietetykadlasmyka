@@ -19,6 +19,12 @@ const created = (name = 'created_at') =>
 const idRef = (name: string) => char(name, { length: 36 });
 const short = (name: string, length = 191) => varchar(name, { length });
 
+export const googleOAuthRecords = mysqlTable('google_oauth_records', {
+  id: short('id').primaryKey(),
+  revision: char('revision', { length: 36 }).notNull(),
+  payload: text('payload').notNull(),
+});
+
 export const customers = mysqlTable('customers', {
   id: id(), email: short('email').notNull().unique(), name: short('name').notNull(), createdAt: created(),
 });

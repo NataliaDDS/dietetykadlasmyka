@@ -79,7 +79,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     return setupPage(
       error instanceof OAuthSetupError
         ? error.message
-        : 'Połączenie niedostępne. Sprawdź konfigurację OAuth i prywatnego zbioru danych na serwerze.',
+        : 'Połączenie niedostępne. Sprawdź konfigurację OAuth, klucza szyfrowania i migrację MariaDB na serwerze.',
       503,
     );
   }

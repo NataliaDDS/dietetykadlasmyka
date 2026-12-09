@@ -9,54 +9,33 @@ import {
   productionSettings,
 } from '../src/lib/server/google-oauth';
 
-type Doc = { _id: string; _rev: string; payload?: string; used?: boolean };
+type Doc = { id: string; revision: string; payload: string };
 const store = vi.hoisted(() => ({ docs: new Map<string, Doc>(), revision: 0 }));
-vi.mock('../src/lib/server/shop-storage', async (original) => ({
-  ...(await original<typeof import('../src/lib/server/shop-storage')>()),
-  privateOrdersClient: async () => ({
-    createOrReplace: async (doc: Doc) => {
-      store.docs.set(doc._id, { ...doc, _rev: String(++store.revision) });
-    },
-    getDocument: async (id: string) => store.docs.get(id),
-    patch: (id: string) => {
-      let revision: string, values: Partial<Doc>, unset: string[];
-      const patch = {
-        ifRevisionId: (value: string) => {
-          revision = value;
-          return patch;
-        },
-        set: (value: Partial<Doc>) => {
-          values = value;
-          return patch;
-        },
-        unset: (value: string[]) => {
-          unset = value;
-          return patch;
-        },
-        commit: async () => {
-          const doc = store.docs.get(id)!;
-          if (doc._rev !== revision) throw new Error('conflict');
-          const updated = { ...doc, ...values, _rev: String(++store.revision) };
-          if (unset.includes('payload')) delete updated.payload;
-          store.docs.set(id, updated);
-        },
-      };
-      return patch;
-    },
-  }),
+vi.mock('../src/lib/server/google-oauth-store', async (original) => ({
+  ...(await original<typeof import('../src/lib/server/google-oauth-store')>()),
+  saveRecord: async (id: string, payload: string) => {
+    store.docs.set(id, { id, payload, revision: String(++store.revision) });
+  },
+  readRecord: async (id: string) => store.docs.get(id),
+  consumeRecord: async (id: string, revision: string) => {
+    if (store.docs.get(id)?.revision !== revision) throw new Error('conflict');
+    store.docs.delete(id);
+  },
 }));
 
 beforeEach(() => {
   store.docs.clear();
   for (const [key, value] of Object.entries({
     SITE_URL: 'https://dietetykadlasmyka.pl',
-    GOOGLE_OAUTH_STORAGE: 'sanity',
+    GOOGLE_OAUTH_STORAGE: 'mariadb',
     GOOGLE_OAUTH_CLIENT_ID: 'client',
     GOOGLE_OAUTH_CLIENT_SECRET: 'secret',
     GOOGLE_OAUTH_OWNER_EMAIL: 'owner@example.test',
     GOOGLE_CALENDAR_ID: 'owner@example.test',
     GOOGLE_OAUTH_SETUP_KEY: 'a'.repeat(64),
-    SANITY_ORDERS_ENCRYPTION_KEY: 'b'.repeat(64),
+    GOOGLE_OAUTH_ENCRYPTION_KEY: 'b'.repeat(64),
+    SANITY_ORDERS_TOKEN: '',
+    SANITY_ORDERS_ENCRYPTION_KEY: '',
   }))
     vi.stubEnv(key, value);
 });

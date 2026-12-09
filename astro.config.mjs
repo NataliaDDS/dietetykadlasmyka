@@ -37,6 +37,10 @@ export default defineConfig({
     // Include preview helpers in the SSR release: SEOHOST deploys the built app,
     // without reinstalling its managed node_modules directory on every upload.
     ssr: {noExternal: [/^@sanity\/preview-url-secret/, /^@sanity\/visual-editing/, /^@sanity\/uuid/]},
+    // The preview-only visual editing bundle imports styled-components. Rolldown's
+    // dependency scanner cannot resolve its named exports in the current package,
+    // and a failed scan leaves the regular client runtime pending in dev.
+    optimizeDeps: { exclude: ['@sanity/visual-editing', 'styled-components'] },
     plugins: [tailwindcss()],
     server: { strictPort: true },
   },

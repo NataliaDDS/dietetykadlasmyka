@@ -9,5 +9,7 @@ await mkdir(release, { recursive: true });
 await cp('dist', `${release}/dist`, { recursive: true });
 await cp('package.json', `${release}/package.json`);
 await cp('package-lock.json', `${release}/package-lock.json`);
+await mkdir(`${release}/scripts`, { recursive: true });
+await cp('scripts/setup-google-oauth-db.mjs', `${release}/scripts/setup-google-oauth-db.mjs`);
 await mkdir(restart, { recursive: true });
 await writeFile(`${restart}/restart.txt`, `${process.env.GITHUB_SHA || 'local'} ${new Date().toISOString()}\n`);

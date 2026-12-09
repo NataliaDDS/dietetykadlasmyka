@@ -15,7 +15,8 @@ Publikacja statusu nie oznacza weryfikacji aplikacji przez Google.
 ```dotenv
 SITE_URL=https://dietetykadlasmyka.pl
 APP_ENV=production
-GOOGLE_OAUTH_STORAGE=sanity
+GOOGLE_OAUTH_STORAGE=mariadb
+GOOGLE_OAUTH_ENCRYPTION_KEY=<stały klucz 64 znaki hex>
 GOOGLE_OAUTH_CLIENT_ID=<client_id z JSON klienta OAuth>
 GOOGLE_OAUTH_CLIENT_SECRET=<client_secret z JSON klienta OAuth>
 GOOGLE_OAUTH_OWNER_EMAIL=dietetykadlasmyka@gmail.com
@@ -31,14 +32,27 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 Klucz wpisuje tylko administrator w formularzu połączenia. Nie umieszczaj go w URL,
 repozytorium ani zmiennych PUBLIC_. JSON klienta OAuth przechowuj poza repozytorium.
-Trwały zapis korzysta z istniejących zmiennych prywatnego zbioru zamówień Sanity:
-SANITY_PROJECT_ID, SANITY_ORDERS_DATASET, SANITY_ORDERS_TOKEN oraz
-SANITY_ORDERS_ENCRYPTION_KEY. Token Sanity musi pozwalać na odczyt i zapis oraz
-sprawdzenie widoczności zbioru. Zbiór musi mieć widoczność private.
-Nie zmieniaj istniejącego klucza szyfrowania: jest również potrzebny do zamówień.
-Nie jest wymagana migracja Studio ani baza PostgreSQL.
-GOOGLE_OAUTH_REFRESH_TOKEN i dane konta usługi nie są potrzebne przy STORAGE=sanity.
-Ten tryb nigdy nie przełącza się na token środowiskowy ani konto usługi przy awarii.
+Trwały zapis OAuth korzysta z MariaDB wskazanej przez `DATABASE_URL`.
+Nie wymaga datasetu `orders`, tokena Sanity ani płatnego planu Sanity.
+Harmonogram `bookingSettings` oraz treści strony nadal są czytane z publicznego CMS.
+
+Przed ponownym podłączeniem Google uruchom w środowisku aplikacji Node na hostingu:
+`node --env-file-if-exists=.env scripts/setup-google-oauth-db.mjs`.
+Skrypt tworzy tylko nową tabelę `google_oauth_records`, bez zmiany tabel sklepu.
+Dla baz zarządzanych migracjami Drizzle alternatywą jest `npm run db:migrate`
+(migracja `0001_steep_sabretooth.sql`). Nie importuj ponownie migracji bazowej.
+
+Tokeny i próby logowania są szyfrowane AES-256-GCM. Zachowaj stabilny
+`GOOGLE_OAUTH_ENCRYPTION_KEY` oraz jego bezpieczną kopię. Jeśli go nie ustawiono,
+kod używa istniejącego `SANITY_ORDERS_ENCRYPTION_KEY` jako klucza, bez dostępu do Sanity.
+Nie zmieniaj klucza po podłączeniu konta.
+
+Ustaw `GOOGLE_OAUTH_STORAGE=mariadb`, usuń nieużywane `GOOGLE_PRIVATE_KEY`
+i `GOOGLE_SERVICE_ACCOUNT_EMAIL`, zrestartuj aplikację i otwórz
+`https://dietetykadlasmyka.pl/api/google-calendar/connect`.
+Podaj klucz konfiguracji i zaloguj się na konto właściciela, udzielając zgód.
+Stary rekord Sanity nie jest automatycznie kopiowany; konieczne jest nowe połączenie.
+Po sukcesie sprawdź dostępność terminów i usuń `GOOGLE_OAUTH_SETUP_KEY` z hostingu.
 
 ## Wdrożenie i połączenie
 
@@ -70,14 +84,14 @@ Po wdrożeniu sprawdź doręczenie przy kontrolnej rezerwacji na własny adres.
 6. Sprawdź wolne terminy i wykonaj testową rezerwację, potwierdzając wydarzenie
    w Google. Sam odczyt zajętości nie potwierdza zapisu rezerwacji.
 
-Token i sesja są szyfrowane AES-256-GCM w prywatnym zbiorze. Dwa dokumenty operacyjne
+Token i sesja są szyfrowane AES-256-GCM w MariaDB. Dwa rekordy operacyjne
 mają ID integration.googleCalendar i integration.googleCalendarAttempt.
 Sesja ma 10 minut ważności, wiąże się z cookie HttpOnly/Secure/SameSite=Lax i jest
 konsumowana atomowo z kontrolą rewizji przed wymianą kodu. Kolejna próba zastępuje
 poprzednią. Tokeny nie trafiają do strony. Callback przekierowuje na czysty adres wyniku.
 Ustaw logi hostingu tak, aby nie rejestrować query string callbacku (kod OAuth).
 Odpowiedzi mają no-store oraz no-referrer. Restart i wdrożenie nie usuwają połączenia.
-Awaria lub publiczna widoczność zbioru powoduje błąd dostępności zamiast oferowania
+Awaria bazy lub Google powoduje błąd dostępności zamiast oferowania
 potencjalnie zajętych terminów. Nieudane logowanie zachowuje poprzednie połączenie.
 
 ## Ponowne połączenie
@@ -94,10 +108,10 @@ callbackiem 127.0.0.1 i GOOGLE_OAUTH_STORAGE=env. Nie jest częścią procedury 
 Dokumentacja: https://developers.google.com/identity/protocols/oauth2/web-server
 oraz https://developers.google.com/identity/protocols/oauth2#expiration.
 
-## Rezerwacje bez płatnego planu Sanity
+## Alternatywa: konto usługi Google
 
-Jeżeli projekt Sanity działa na planie Free, można pominąć OAuth przechowywany
-w Sanity i użyć konta usługi Google. Ustaw na serwerze:
+OAuth w MariaDB działa bez płatnego planu Sanity. Alternatywnie można użyć
+konta usługi Google. Ustaw na serwerze:
 
 ```dotenv
 GOOGLE_SERVICE_ACCOUNT_EMAIL=<adres konta usługi>
@@ -107,6 +121,5 @@ GOOGLE_CALENDAR_ID=<ID kalendarza>
 
 Udostępnij wskazany kalendarz adresowi konta usługi z uprawnieniem pozwalającym
 na zarządzanie wydarzeniami. Kompletna konfiguracja konta usługi ma pierwszeństwo
-przed `GOOGLE_OAUTH_STORAGE=sanity`, więc rezerwacje nie sprawdzają prywatności
-datasetu `orders`. Klucz pozostaje wyłącznie w zmiennych serwerowych i nie może
+przed OAuth w MariaDB. Klucz pozostaje wyłącznie w zmiennych serwerowych i nie może
 mieć prefiksu `PUBLIC_`.

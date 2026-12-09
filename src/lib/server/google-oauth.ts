@@ -1,7 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { env, required, siteUrl } from './env';
-import { privateOrdersClient, seal, unseal } from './shop-storage';
+import { readRecord, saveRecord, consumeRecord, seal, unseal } from './google-oauth-store';
 
 export const callbackPath = '/api/google-calendar/callback';
 export const setupPath = '/api/google-calendar/connect';
@@ -28,8 +28,8 @@ export function productionSettings() {
     origin.hash
   )
     throw new OAuthSetupError('Ustaw SITE_URL na publiczny adres HTTPS strony.');
-  if (env('GOOGLE_OAUTH_STORAGE') !== 'sanity')
-    throw new OAuthSetupError('Ustaw GOOGLE_OAUTH_STORAGE=sanity.');
+  if (env('GOOGLE_OAUTH_STORAGE', 'mariadb') !== 'mariadb')
+    throw new OAuthSetupError('Ustaw GOOGLE_OAUTH_STORAGE=mariadb.');
   return {
     origin: origin.origin,
     redirectUri: origin.origin + callbackPath,
@@ -69,7 +69,6 @@ const connectionSchema = z.object({
 
 export async function beginOAuth() {
   const settings = productionSettings();
-  const client = await privateOrdersClient();
   const state = random(),
     browser = random(),
     verifier = random();
@@ -84,12 +83,7 @@ export async function beginOAuth() {
     redirectUri: settings.redirectUri,
     setupKeyHash: digest(required('GOOGLE_OAUTH_SETUP_KEY')),
   };
-  await client.createOrReplace({
-    _id: attemptId,
-    _type: 'googleCalendarOAuthAttempt',
-    payload: seal(attempt, attemptId),
-    used: false,
-  });
+  await saveRecord(attemptId, seal(attempt, attemptId));
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   url.search = new URLSearchParams({
     client_id: settings.clientId,
@@ -111,14 +105,8 @@ export async function completeOAuth(url: URL, browser: string | undefined) {
   const state = url.searchParams.get('state');
   if (!state || state.length > 256 || !browser || browser.length > 256)
     throw new OAuthSetupError('Nieprawidłowa sesja logowania. Rozpocznij połączenie ponownie.');
-  const client = await privateOrdersClient();
-  const doc = await client.getDocument<{
-    _id: string;
-    _rev: string;
-    payload?: string;
-    used: boolean;
-  }>(attemptId);
-  if (!doc?.payload || doc.used)
+  const doc = await readRecord(attemptId);
+  if (!doc?.payload)
     throw new OAuthSetupError('Sesja logowania została już wykorzystana.');
   const attempt = attemptSchema.parse(unseal(doc.payload, attemptId));
   if (
@@ -134,12 +122,7 @@ export async function completeOAuth(url: URL, browser: string | undefined) {
   )
     throw new OAuthSetupError('Sesja logowania jest nieprawidłowa lub wygasła.');
   // Revision check makes consumption atomic across Node processes; no automatic retry.
-  await client
-    .patch(attemptId)
-    .ifRevisionId(doc._rev)
-    .set({ used: true })
-    .unset(['payload'])
-    .commit();
+  await consumeRecord(attemptId, doc.revision);
   const code = url.searchParams.get('code');
   if (url.searchParams.has('error') || !code)
     throw new OAuthSetupError(
@@ -207,17 +190,11 @@ export async function completeOAuth(url: URL, browser: string | undefined) {
     calendarId: settings.calendarId,
     ownerEmail: settings.ownerEmail,
   };
-  await client.createOrReplace({
-    _id: connectionId,
-    _type: 'googleCalendarConnection',
-    payload: seal(connection, connectionId),
-    connectedAt: new Date().toISOString(),
-  });
+  await saveRecord(connectionId, seal(connection, connectionId));
 }
 
 export async function storedRefreshToken() {
-  const client = await privateOrdersClient();
-  const doc = await client.getDocument<{ _id: string; payload: string }>(connectionId);
+  const doc = await readRecord(connectionId);
   if (!doc) throw new Error('Google Calendar OAuth is not connected.');
   const connection = connectionSchema.parse(unseal(doc.payload, connectionId));
   if (

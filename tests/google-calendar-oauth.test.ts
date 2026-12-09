@@ -9,6 +9,7 @@ import { validState, updateEnv } from '../scripts/google-calendar-connect';
 const start = new Date('2030-01-01T10:00:00Z');
 const end = new Date('2030-01-01T11:00:00Z');
 beforeEach(() => {
+  vi.stubEnv('GOOGLE_OAUTH_STORAGE', 'env');
   vi.stubEnv('GOOGLE_SERVICE_ACCOUNT_EMAIL', '');
   vi.stubEnv('GOOGLE_PRIVATE_KEY', '');
   vi.stubEnv('GOOGLE_CALENDAR_ID', 'owner@example.test');
