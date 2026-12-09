@@ -5,6 +5,7 @@ import { createGoogleEvent, getGoogleBusy, GoogleCalendarError } from './google-
 import { HttpError } from './security';
 import { readBookingConfiguration } from './booking-config-store';
 import { sendBookingConfirmation } from './booking-email';
+import { pricedBookingServices } from '../../data/booking-services';
 
 export type BookingSettings = {
   timeZone: string;
@@ -20,10 +21,17 @@ export type BookingSettings = {
 };
 
 export const bookingServices = {
+  ...pricedBookingServices,
   consultation: { label: 'Konsultacja dietetyczna online', durationMinutes: 60 },
   intro: { label: 'Bezpłatna rozmowa wstępna', durationMinutes: 15 },
 } as const;
 export type BookingService = keyof typeof bookingServices;
+
+export function bookingDuration(service: BookingService, settings: BookingSettings) {
+  if (service === 'intro') return settings.introMinutes ?? 15;
+  if (service === 'consultation') return settings.durationMinutes;
+  return bookingServices[service].durationMinutes;
+}
 
 function parseTime(value: string) {
   const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
@@ -239,11 +247,7 @@ export async function availableBookingTimes(
   serviceKey: BookingService = 'consultation',
 ) {
   const settings = await loadBookingSettings();
-  const service = bookingServices[serviceKey] || bookingServices.consultation;
-  const duration =
-    serviceKey === 'intro'
-      ? (settings.introMinutes ?? service.durationMinutes)
-      : settings.durationMinutes;
+  const duration = bookingDuration(serviceKey, settings);
   const slots = candidateSlots(dateKey, settings, duration);
   if (!slots.length) return { date: dateKey, times: [] as string[] };
 
@@ -282,16 +286,15 @@ export const bookingInputSchema = z.object({
     .max(254)
     .transform((value) => value.toLowerCase()),
   privacyAccepted: z.literal(true),
-  service: z.enum(['consultation', 'intro']).default('consultation'),
+  service: z
+    .enum(Object.keys(bookingServices) as [BookingService, ...BookingService[]])
+    .default('consultation'),
 });
 
 export async function createBooking(input: z.infer<typeof bookingInputSchema>) {
   const settings = await loadBookingSettings();
   const service = bookingServices[input.service];
-  const duration =
-    input.service === 'intro'
-      ? (settings.introMinutes ?? service.durationMinutes)
-      : settings.durationMinutes;
+  const duration = bookingDuration(input.service, settings);
   const slot = candidateSlots(input.date, settings, duration).find(
     (candidate) => candidate.time === input.time,
   );

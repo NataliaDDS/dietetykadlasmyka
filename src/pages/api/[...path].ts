@@ -154,7 +154,7 @@ const handle: APIRoute = async (ctx) => {
         limitBookingRequests(`availability:${ip}`, 120, 3600);
         const date = bookingDateSchema.parse(url.searchParams.get('date'));
         const service = url.searchParams.get('service') || 'consultation';
-        if (!(service in bookingServices))
+        if (!Object.hasOwn(bookingServices, service))
           throw new HttpError(400, 'Nieprawidłowy rodzaj rozmowy.');
         return json(await availableBookingTimes(date, service as keyof typeof bookingServices));
       }

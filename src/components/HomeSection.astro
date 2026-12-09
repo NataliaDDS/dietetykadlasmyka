@@ -163,7 +163,7 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
               <p class="muted mt-3">Kompletny przewodnik</p>
             </div>}
           </div>
-          <button type="button" class="text-link category-cta" data-booking-open>{card.buttonLabel} <span>→</span></button>
+          <button type="button" class="text-link category-cta" data-booking-open data-booking-group={/ciąż/i.test(stegaClean(card.title || '')) ? 'pregnancy' : /rodzic|dzieci/i.test(stegaClean(card.title || '')) ? 'parents' : 'adults'}>{card.buttonLabel} <span>→</span></button>
         </article>
       ))}
     </div>

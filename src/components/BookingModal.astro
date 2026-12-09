@@ -1,5 +1,6 @@
 ---
 import { loadBookingSettings } from '../lib/server/bookings';
+import { bookingGroups, pricedBookingServices } from '../data/booking-services';
 
 const settings = await loadBookingSettings();
 const dayNames = settings.days
@@ -31,7 +32,59 @@ const dayNames = settings.days
             <path d="m6 6 12 12M18 6 6 18" />
           </svg>
         </button>
+        <header class="booking-header">
+          <div>
+            <p class="eyebrow">Konsultacje online</p>
+            <h2>Umów spotkanie dla siebie</h2>
+          </div>
+          <p>Wybierz wsparcie. Znajdź termin. Zarezerwuj spotkanie.</p>
+        </header>
+        <div class="booking-service-picker">
+          <h3 class="booking-stage-title">
+            <span class="booking-step-number">1</span> Wybierz wsparcie
+          </h3>
+          <label class="field">
+            <span class="booking-step-label">Dla kogo szukasz wsparcia?</span>
+            <select data-booking-group>
+              {Object.entries(bookingGroups).map(([key, label]) => (
+                <option value={key}>{label}</option>
+              ))}
+            </select>
+          </label>
+          <fieldset class="booking-service-options">
+            <legend>Wybierz wariant</legend>
+            {Object.entries(pricedBookingServices).map(([key, service]) => (
+              <label data-service-group={service.group} hidden={service.group !== 'pregnancy'}>
+                <input
+                  type="radio"
+                  name="bookingService"
+                  value={key}
+                  checked={key === 'pregnancy'}
+                />
+                <span>
+                  <strong>{service.title}</strong>
+                  <b class="booking-price">{service.price} zł</b>
+                  <small>{service.durationMinutes} min · online</small>
+                  <small>{service.detail}</small>
+                </span>
+              </label>
+            ))}
+            <label data-service-group="intro" hidden>
+              <input type="radio" name="bookingService" value="intro" />
+              <span>
+                <strong>Bezpłatna rozmowa wstępna</strong>
+                <b class="booking-price">0 zł</b>
+                <small>{settings.introMinutes ?? 15} min · online</small>
+                <small>Poznasz mój sposób pracy i porozmawiamy o tym, jak mogę Ci pomóc.</small>
+              </span>
+            </label>
+          </fieldset>
+        </div>
         <div class="calendar-pane">
+          <h3 class="booking-stage-title">
+            <span class="booking-step-number">2</span> Wybierz termin
+          </h3>
+          <p class="booking-panel-help">Wybierz dzień, aby sprawdzić wolne godziny.</p>
           <div class="month-heading">
             <h2 data-month-label aria-live="polite"></h2>
             <div class="month-controls">
@@ -53,44 +106,35 @@ const dayNames = settings.days
             <span>Nd</span>
           </div>
           <div class="calendar-grid calendar-days" data-calendar-days></div>
-          <p class="calendar-help">Dostępne dni: {dayNames}.</p>
+          <p class="calendar-help">
+            Dni konsultacji: {dayNames}. Dostępność godzin sprawdzimy po wybraniu dnia.
+          </p>
         </div>
 
         <aside class="booking-details">
-          <div class="booking-summary-card">
-            <p class="eyebrow">Wybierz rodzaj rozmowy</p>
-            <div class="booking-service-options">
-              <label>
-                <input type="radio" name="bookingService" value="consultation" checked />{' '}
-                <span>
-                  Konsultacja dietetyczna online
-                  <br />
-                  <small>{settings.durationMinutes} minut</small>
-                </span>
-              </label>
-              <label>
-                <input type="radio" name="bookingService" value="intro" />{' '}
-                <span>
-                  <strong>Nie masz pewności, czy współpraca ze mną jest dla Ciebie?</strong>
-                  <br />
-                  Umów się na bezpłatną, {settings.introMinutes ?? 15}-minutową rozmowę.
-                  <br />
-                  <small>
-                    Poznasz mój sposób pracy, opowiesz krótko o swoim celu, a ja podpowiem, jak mogę
-                    Ci pomóc.
-                  </small>
-                </span>
-              </label>
-            </div>
+          <h3 class="booking-stage-title">
+            <span class="booking-step-number">3</span> Twoja rezerwacja
+          </h3>
+          <p class="booking-summary-caption">Wybrana usługa</p>
+          <p class="booking-summary-card" data-service-summary aria-live="polite"></p>
+          <div class="booking-empty-state">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="16" rx="3" />
+              <path d="M7 3v4m10-4v4M3 11h18m-14 4h3m4 0h3m-10 3h3" />
+            </svg>
+            <strong>Twój termin czeka na wybór</strong>
             <p>
-              Dostępne godziny:
-              {settings.start}–{settings.end}, strefa {settings.timeZone}.
+              Zaznacz dzień w kalendarzu. Następnie wybierz godzinę i podaj dane do potwierdzenia.
             </p>
           </div>
           <section class="time-section" data-time-section hidden aria-labelledby="time-title">
-            <h3 id="time-title">
-              <span class="booking-step-number">1</span> Wybierz godzinę
-            </h3>
+            <h3 id="time-title">Wybierz godzinę</h3>
             <p class="selected-day" data-selected-day></p>
             <div
               class="time-options"
@@ -102,10 +146,11 @@ const dayNames = settings.days
           </section>
 
           <form class="booking-form" data-booking-form hidden>
-            <h3>
-              <span class="booking-step-number">2</span> Twoje dane
-            </h3>
+            <h3>Twoje dane</h3>
             <p class="booking-summary" data-booking-summary></p>
+            <button type="button" class="text-link" data-change-time>
+              Zmień godzinę
+            </button>
             <div class="booking-fields-grid">
               <label class="field">
                 Imię
@@ -147,8 +192,13 @@ const dayNames = settings.days
             </button>
           </div>
           <div class="booking-note" role="note">
-            Wolne terminy są sprawdzane w Kalendarzu Google. Rezerwacja wymaga co najmniej
-            {settings.noticeHours} godz. wyprzedzenia.
+            Spotkanie online ·{' '}
+            {settings.timeZone === 'Europe/Warsaw' ? 'czas polski' : settings.timeZone}. Zarezerwuj
+            co najmniej{' '}
+            {settings.noticeHours % 24 === 0
+              ? `${settings.noticeHours / 24} dni`
+              : `${settings.noticeHours} godz.`}{' '}
+            wcześniej.
           </div>
         </aside>
       </section>
@@ -157,18 +207,205 @@ const dayNames = settings.days
 </dialog>
 
 <style is:global>
+  .booking-header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 0 8px 22px;
+    border-bottom: 1px solid var(--color-booking-divider);
+  }
+  .booking-header .eyebrow {
+    margin-bottom: 8px;
+  }
+  .booking-header h2 {
+    font-size: clamp(28px, 3vw, 42px);
+    line-height: 1.1;
+  }
+  .booking-header > p,
+  .booking-panel-help {
+    color: var(--color-booking-muted);
+    font-size: 13px;
+  }
+  .booking-panel-help {
+    margin: -6px 0 24px;
+  }
+  .booking-summary-caption {
+    color: var(--color-booking-muted);
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+  .booking-empty-state {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding: 32px 20px;
+    margin-top: 20px;
+    border: 1px dashed var(--color-booking-border-input);
+    border-radius: 14px;
+    text-align: center;
+  }
+  .booking-empty-state svg {
+    width: 36px;
+    height: 36px;
+    color: var(--color-booking-accent);
+  }
+  .booking-empty-state p {
+    max-width: 290px;
+    color: var(--color-booking-muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .booking-details:has(
+      .time-section:not([hidden]),
+      .booking-form:not([hidden]),
+      .booking-result:not([hidden])
+    )
+    .booking-empty-state {
+    display: none;
+  }
+  .booking-dialog .calendar-day {
+    border-radius: 12px;
+    font-size: 14px;
+  }
+  .booking-dialog .calendar-day:not(:disabled) {
+    background: var(--color-booking-surface);
+  }
+  .booking-dialog .calendar-day[aria-pressed='true'] {
+    background: var(--color-booking-accent);
+  }
+  .booking-dialog .calendar-day.today:disabled {
+    border-color: transparent;
+  }
+  .booking-dialog .calendar-grid {
+    gap: 6px;
+  }
+  .booking-dialog .month-heading {
+    justify-content: space-between;
+  }
+  .booking-dialog .calendar-help {
+    font-size: 12px;
+    line-height: 1.6;
+    margin-top: 18px;
+  }
+  .booking-dialog .month-controls button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .booking-dialog .booking-service-picker .field {
+    max-width: none;
+  }
+  .booking-dialog .booking-service-options label {
+    border-color: var(--color-booking-border-input);
+  }
+  .booking-dialog .booking-service-options label:has(input:checked) {
+    border-color: var(--color-booking-accent);
+    box-shadow: inset 0 0 0 1px var(--color-booking-accent);
+  }
+  @media (min-width: 1101px) {
+    .booking-dialog .booking-calendar {
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 28px;
+      padding: 32px;
+    }
+    .booking-header {
+      padding-right: 56px;
+    }
+    .booking-dialog .calendar-pane {
+      padding-inline: 24px;
+      border-inline: 1px solid var(--color-booking-divider);
+    }
+    .booking-dialog .booking-details {
+      border-radius: 16px;
+      background: var(--color-booking-surface);
+      align-self: start;
+      max-height: 100%;
+    }
+    .booking-dialog .booking-calendar > .calendar-pane {
+      padding-top: 4px;
+    }
+  }
+  @media (max-width: 1100px) {
+    .booking-header {
+      display: block;
+    }
+    .booking-header > p {
+      margin-top: 12px;
+    }
+  }
+  .booking-service-picker {
+    min-width: 0;
+  }
+  .booking-service-picker h2 {
+    font-size: clamp(28px, 4vw, 40px);
+    margin-bottom: 8px;
+  }
+  .booking-intro {
+    color: var(--color-booking-muted);
+    margin-bottom: 22px;
+  }
+  .booking-service-picker select {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px;
+    border: 1px solid var(--color-booking-border-input);
+    border-radius: 8px;
+    background: var(--color-booking-surface);
+    color: var(--color-booking-text);
+    font: inherit;
+  }
+  .booking-service-picker .field {
+    max-width: 440px;
+    margin-bottom: 18px;
+  }
+  .booking-service-options {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    grid-template-columns: 1fr;
+  }
+  .booking-service-options legend {
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+  .booking-service-options label[hidden] {
+    display: none;
+  }
+  .booking-service-options label small {
+    display: block !important;
+  }
+  .booking-price {
+    display: block;
+    margin-top: 8px;
+    font-size: 22px;
+    color: var(--color-booking-text);
+  }
+  .booking-stage-title {
+    font-size: 22px;
+    margin-bottom: 18px;
+  }
+  .booking-calendar select:focus-visible {
+    outline: 3px solid var(--color-booking-accent);
+    outline-offset: 3px;
+  }
+  @media (max-width: 820px) {
+    .booking-service-options {
+      grid-template-columns: 1fr;
+    }
+  }
   .booking-dialog {
     position: fixed;
     inset: 0;
-    width: min(1040px, calc(100vw - 32px));
-    height: fit-content;
-    max-width: 1040px;
-    max-height: calc(100dvh - 32px);
-    margin: auto;
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: 100dvh;
+    margin: 0;
     padding: 0;
     overflow: auto;
     border: 0;
-    border-radius: 14px;
+    border-radius: 0;
     background: var(--color-paper);
     color: var(--color-booking-text);
   }
@@ -177,6 +414,7 @@ const dayNames = settings.days
   }
   .booking-shell {
     width: 100%;
+    min-height: 100dvh;
     margin-inline: auto;
     padding-inline: 0;
   }
@@ -191,6 +429,7 @@ const dayNames = settings.days
     color: inherit;
   }
   .booking-content {
+    min-height: 100dvh;
     padding-block: 0;
   }
   .booking-note {
@@ -211,13 +450,14 @@ const dayNames = settings.days
   .booking-calendar {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(280px, 0.75fr) minmax(0, 1.25fr);
+    grid-template-columns: minmax(0, 1.1fr) minmax(280px, 1fr) minmax(0, 1fr);
     align-items: start;
-    gap: clamp(20px, 3vw, 42px);
+    gap: clamp(16px, 2vw, 32px);
     width: 100%;
+    min-height: 100dvh;
     padding: 48px clamp(16px, 2.5vw, 30px) clamp(16px, 2.5vw, 30px);
     border: 1px solid var(--color-booking-border);
-    border-radius: 10px;
+    border-radius: 0;
     background: var(--color-booking-field);
   }
   .booking-close {
@@ -334,8 +574,8 @@ const dayNames = settings.days
     gap: 8px;
   }
   .month-controls button {
-    width: 29px;
-    height: 29px;
+    width: 44px;
+    height: 44px;
     font-size: 14px;
   }
   .month-controls button:hover {
@@ -512,6 +752,91 @@ const dayNames = settings.days
   .booking-calendar .btn-outline:hover {
     background: var(--color-booking-selected);
   }
+  @media (min-width: 1101px) {
+    .booking-dialog {
+      overflow: hidden;
+    }
+    .booking-calendar {
+      height: 100dvh;
+      max-height: 100dvh;
+      align-items: stretch;
+      padding: 54px 24px 24px;
+    }
+    .booking-service-picker,
+    .booking-calendar > .calendar-pane,
+    .booking-details {
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-booking-accent) var(--color-booking-surface);
+      padding: 4px 8px;
+      scroll-padding-block: 8px;
+    }
+    .booking-service-picker h2 {
+      font-size: clamp(26px, 2.2vw, 34px);
+      line-height: 1.05;
+    }
+    .booking-intro {
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .booking-service-picker .field {
+      margin-bottom: 12px;
+    }
+    .booking-service-options {
+      gap: 8px;
+    }
+    .booking-service-options label {
+      padding: 10px;
+      gap: 8px;
+    }
+    .booking-service-options label span {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 8px;
+    }
+    .booking-service-options label small {
+      grid-column: 1 / -1;
+      line-height: 1.35;
+      margin-top: 3px;
+    }
+    .booking-price {
+      margin-top: 0;
+      font-size: 18px;
+      white-space: nowrap;
+    }
+    .booking-summary-card {
+      font-size: 14px;
+      padding-bottom: 12px;
+    }
+    .booking-form .booking-summary {
+      margin-block: 8px 10px;
+    }
+    .booking-fields-grid {
+      grid-template-columns: 1fr;
+      gap: 0;
+      margin-top: 12px;
+    }
+    .booking-form .field {
+      margin-bottom: 10px;
+    }
+    .booking-note {
+      margin-top: 14px;
+      padding: 10px 12px;
+    }
+  }
+  @media (min-width: 821px) and (max-width: 1100px) {
+    .booking-calendar {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .booking-service-picker {
+      grid-row: span 2;
+    }
+    .booking-details {
+      grid-column: 2;
+    }
+  }
   @media (max-width: 820px) {
     .booking-content {
       padding-block: 0;
@@ -560,6 +885,7 @@ const dayNames = settings.days
 </style>
 
 <script>
+  import { pricedBookingServices } from '../data/booking-services';
   const dialog = document.querySelector<HTMLDialogElement>('.booking-dialog');
   const dayGrid = dialog?.querySelector<HTMLElement>('[data-calendar-days]');
   const monthLabel = dialog?.querySelector<HTMLElement>('[data-month-label]');
@@ -587,7 +913,37 @@ const dayNames = settings.days
   let chosenTime: string | null = null;
   let lastTrigger: HTMLElement | null = null;
   let availabilityRequest = 0;
-  let selectedService = 'consultation';
+  let selectedService: keyof typeof pricedBookingServices | 'intro' = 'pregnancy';
+  const groupSelect = dialog?.querySelector<HTMLSelectElement>('[data-booking-group]');
+  const serviceSummary = () =>
+    selectedService === 'intro'
+      ? `Bezpłatna rozmowa wstępna · ${bookingConfig.introMinutes ?? 15} min · 0 zł`
+      : `${pricedBookingServices[selectedService].label} · ${pricedBookingServices[selectedService].durationMinutes} min · ${pricedBookingServices[selectedService].price} zł`;
+  function updateService() {
+    const summary = dialog?.querySelector<HTMLElement>('[data-service-summary]');
+    if (summary) summary.textContent = serviceSummary();
+    chosenTime = null;
+    availabilityRequest++;
+    if (bookingForm) bookingForm.hidden = true;
+    if (bookingResult) bookingResult.hidden = true;
+    if (chosenDateKey) void loadTimes(chosenDateKey);
+  }
+  function selectGroup(group: string) {
+    if (!groupSelect) return;
+    groupSelect.value = group;
+    dialog?.querySelectorAll<HTMLElement>('[data-service-group]').forEach((label) => {
+      label.hidden = label.dataset.serviceGroup !== group;
+    });
+    const first = dialog?.querySelector<HTMLInputElement>(
+      '[data-service-group]:not([hidden]) input',
+    );
+    if (first) {
+      first.checked = true;
+      selectedService = first.value as typeof selectedService;
+    }
+    updateService();
+  }
+  groupSelect?.addEventListener('change', () => selectGroup(groupSelect.value));
 
   const dateKeyInZone = (date: Date) => {
     const parts = new Intl.DateTimeFormat('en-CA', {
@@ -621,6 +977,9 @@ const dayNames = settings.days
     if (!dayGrid || !monthLabel) return;
     const now = new Date();
     const todayKey = dateKeyInZone(now);
+    const minimumDateKey = dateKeyInZone(
+      new Date(now.getTime() + bookingConfig.noticeHours * 3600000),
+    );
     const today = dateFromKey(todayKey);
     const month = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + monthOffset, 1));
     const lastDate = new Date(
@@ -650,7 +1009,7 @@ const dayNames = settings.days
       const key = date.toISOString().slice(0, 10);
       const dayNumber = date.getUTCDay() || 7;
       const enabled =
-        bookingConfig.days.includes(dayNumber) && key >= todayKey && key <= maximumDateKey;
+        bookingConfig.days.includes(dayNumber) && key >= minimumDateKey && key <= maximumDateKey;
       const isToday = key === todayKey;
       const isSelected = key === chosenDateKey;
       cells.push(
@@ -720,14 +1079,21 @@ const dayNames = settings.days
     if (!dialog || dialog.open) return;
     lastTrigger = trigger;
     resetBooking();
+    selectGroup(trigger.dataset.bookingGroup || 'pregnancy');
     dialog.showModal();
-    dialog.querySelector<HTMLButtonElement>('[data-booking-close]')?.focus();
+    groupSelect?.focus();
   });
 
   dialog?.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
     if (event.target.closest('[data-booking-close]')) {
       dialog.close();
+      return;
+    }
+    if (event.target.closest('[data-change-time]') && chosenDateKey) {
+      chosenTime = null;
+      if (bookingForm) bookingForm.hidden = true;
+      void loadTimes(chosenDateKey);
       return;
     }
     const monthButton = event.target.closest<HTMLButtonElement>('[data-month]');
@@ -763,7 +1129,7 @@ const dayNames = settings.days
         });
       }
       if (bookingSummary && chosenDate && bookingFeedback) {
-        bookingSummary.textContent = `${formatDate(chosenDate)} o ${chosenTime} · ${selectedService === 'intro' ? 'Bezpłatna rozmowa wstępna' : 'Konsultacja online'}, ${selectedService === 'intro' ? (bookingConfig.introMinutes ?? 15) : bookingConfig.durationMinutes} min`;
+        bookingSummary.textContent = `${formatDate(chosenDate)} o ${chosenTime} · ${serviceSummary()}`;
         bookingFeedback.textContent = '';
       }
       if (timeSection) timeSection.hidden = true;
@@ -777,10 +1143,8 @@ const dayNames = settings.days
 
   dialog?.querySelectorAll<HTMLInputElement>('input[name="bookingService"]').forEach((input) => {
     input.addEventListener('change', () => {
-      selectedService = input.value;
-      chosenTime = null;
-      if (bookingForm) bookingForm.hidden = true;
-      if (chosenDateKey) void loadTimes(chosenDateKey);
+      selectedService = input.value as typeof selectedService;
+      updateService();
     });
   });
 
@@ -820,7 +1184,7 @@ const dayNames = settings.days
         const confirmation = result.confirmationEmailSent
           ? 'Potwierdzenie wysłaliśmy na podany adres e-mail. Sprawdź również folder spam.'
           : 'Termin jest zarezerwowany, ale nie udało się wysłać potwierdzenia e-mail. Zapisz datę i godzinę. Nie musisz ponownie rezerwować terminu.';
-        bookingResultMessage.textContent = `${formatDate(chosenDate)} o ${chosenTime}. ${confirmation}`;
+        bookingResultMessage.textContent = `${serviceSummary()}. ${formatDate(chosenDate)} o ${chosenTime}. ${confirmation}`;
         bookingResult.hidden = false;
         bookingResult.focus();
       }
