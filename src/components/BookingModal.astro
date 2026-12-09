@@ -517,6 +517,10 @@ const dayNames = settings.days
   }
   .booking-details {
     min-width: 0;
+    height: 640px;
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .booking-summary-card {
     padding-bottom: 18px;
