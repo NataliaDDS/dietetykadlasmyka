@@ -56,6 +56,7 @@ import {
   limitBookingRequests,
 } from '../../lib/server/bookings';
 import { subscribeNewsletter } from '../../lib/server/mailerlite';
+import { bookingCheckoutSchema, startBookingCheckout, bookingPaymentStatus } from '../../lib/server/booking-payments';
 const handle: APIRoute = async (ctx) => {
   const { request, params, cookies, url } = ctx;
   const fromStudio = params.path?.startsWith('studio/') === true;
@@ -149,6 +150,10 @@ const handle: APIRoute = async (ctx) => {
           .parse(url.searchParams.get('token'));
         await limited(`download:${hash(access)}`, 20, 3600);
         return ctx.redirect(await signedDownload(access), 302);
+      }
+      if (path === 'booking/status') {
+        limitBookingRequests(`booking-status:${ip}`, 240, 3600);
+        return json(await bookingPaymentStatus(z.string().regex(/^[a-f0-9]{64}$/).parse(url.searchParams.get('token'))));
       }
       if (path === 'booking/availability') {
         limitBookingRequests(`availability:${ip}`, 120, 3600);
@@ -245,7 +250,9 @@ const handle: APIRoute = async (ctx) => {
     }
     if (path === 'booking') {
       limitBookingRequests(`submit:${ip}`, 5, 3600);
+      if (env('BOOKING_PAYMENTS_ENABLED') === 'true') return json(await startBookingCheckout(bookingCheckoutSchema.parse(body)), 201);
       const input = bookingInputSchema.parse(body);
+      if (input.service !== 'intro') throw new HttpError(503, 'Płatności za konsultacje są chwilowo niedostępne.');
       return json(await createBooking(input), 201);
     }
     if (path === 'admin/login') {

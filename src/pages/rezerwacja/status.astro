@@ -1,0 +1,148 @@
+---
+import Layout from '../../layouts/Layout.astro';
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<Layout title="Status rezerwacji konsultacji" noindex>
+  <section class="container section booking-payment-result">
+    <p class="eyebrow">Konsultacje online</p>
+    <h1>Status Twojej rezerwacji</h1>
+    <p data-payment-message role="status" aria-live="polite">
+      Sprawdzam status rezerwacji…
+    </p>
+    <div class="card" data-payment-details hidden>
+      <h2 data-payment-label></h2>
+      <p data-payment-date></p>
+      <p data-payment-amount></p>
+      <p data-payment-deadline></p>
+    </div>
+    <div class="booking-payment-actions">
+      <a class="btn" data-payment-continue hidden rel="noreferrer">
+        Przejdź do płatności TPay
+      </a>
+      <button class="btn btn-outline" data-payment-refresh>
+        Odśwież status
+      </button>
+      <a class="text-link" href="/kontakt">
+        Kontakt w sprawie rezerwacji →
+      </a>
+      <button class="btn btn-outline" data-payment-new hidden>
+        Nie zapłaciłem/am — wybieram nowy termin
+      </button>
+    </div>
+  </section>
+</Layout>
+<style>
+  .booking-payment-result {
+    max-width: 860px;
+  }
+  h1 {
+    margin-bottom: 24px;
+  }
+  [data-payment-message] {
+    margin-bottom: 24px;
+  }
+  .card p {
+    margin-top: 12px;
+  }
+  .booking-payment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+    margin-top: 24px;
+  }
+</style>
+<script>
+  const access = new URLSearchParams(location.search).get('token') || '';
+  const message = document.querySelector<HTMLElement>('[data-payment-message]')!;
+  const refresh = document.querySelector<HTMLButtonElement>('[data-payment-refresh]')!;
+  const link = document.querySelector<HTMLAnchorElement>('[data-payment-continue]')!;
+  const newBooking = document.querySelector<HTMLButtonElement>('[data-payment-new]')!;
+  newBooking.addEventListener('click', () => {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith('booking-payment:') && sessionStorage.getItem(key) === access)
+        sessionStorage.removeItem(key);
+    }
+    location.assign('/kontakt');
+  });
+  const descriptions: Record<string, string> = {
+    registering:
+      'Przygotowujemy płatność. Poczekaj chwilę i odśwież status. Nie twórz ponownie rezerwacji.',
+    pending:
+      'Termin jest wstępnie zablokowany. Dokończ płatność przed upływem podanego czasu. Jeśli już zapłaciłeś, poczekaj na potwierdzenie TPay.',
+    registration_unknown:
+      'Nie udało się potwierdzić utworzenia płatności. Nie płać ponownie. Skontaktuj się z nami i podaj numer rezerwacji.',
+    paid: 'Rezerwacja oczekuje na zapis w kalendarzu. Nie rezerwuj ponownie. Potwierdzenie otrzymasz e-mailem.',
+    confirmed:
+      'Wizyta jest potwierdzona. Potwierdzenie wyślemy na podany adres e-mail. Sprawdź również folder spam.',
+    expired:
+      'Czas blokady terminu minął. Nie opłacaj starej transakcji. Jeśli płatność została już wysłana, skontaktuj się z nami przed kolejną rezerwacją.',
+    review:
+      'Płatność lub termin wymagają wyjaśnienia. Wizyta nie jest potwierdzona. Skontaktuj się z nami; uzgodnimy termin lub zwrot. Nie płać ponownie.',
+    refunded: 'TPay potwierdził zwrot. Skontaktuj się z nami, aby ustalić status wizyty.',
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let attempts = 0;
+  let stopped = false;
+  async function check() {
+    clearTimeout(timer);
+    if (refresh.disabled || stopped) return;
+    refresh.disabled = true;
+    link.hidden = true;
+    try {
+      if (!/^[a-f0-9]{64}$/.test(access)) throw new Error('Nieprawidłowy link do rezerwacji.');
+      const response = await fetch(`/api/booking/status?token=${encodeURIComponent(access)}`, {
+        cache: 'no-store',
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Nie udało się odczytać statusu.');
+      message.textContent = descriptions[data.status] || 'Sprawdzamy status rezerwacji.';
+      newBooking.hidden = data.status !== 'expired';
+      document.querySelector<HTMLElement>('[data-payment-details]')!.hidden = false;
+      document.querySelector('[data-payment-label]')!.textContent = data.label;
+      document.querySelector('[data-payment-date]')!.textContent =
+        `${data.date}, godz. ${data.time} (${data.timeZone}) · numer ${data.id}`;
+      document.querySelector('[data-payment-amount]')!.textContent = data.total
+        ? `Kwota: ${(data.total / 100).toFixed(2)} zł`
+        : 'Rozmowa bezpłatna';
+      document.querySelector('[data-payment-deadline]')!.textContent =
+        data.status === 'pending'
+          ? `Blokada do: ${new Date(data.expiresAt).toLocaleString('pl-PL', { timeZone: data.timeZone })}`
+          : '';
+      if (data.paymentUrl) {
+        const url = new URL(data.paymentUrl);
+        if (
+          url.protocol === 'https:' &&
+          ['secure.tpay.com', 'secure.sandbox.tpay.com'].includes(url.hostname) &&
+          !url.username &&
+          !url.password
+        ) {
+          link.href = url.href;
+          link.hidden = false;
+        }
+      }
+      if (['pending', 'registering', 'paid'].includes(data.status) && ++attempts < 30 && !stopped)
+        timer = setTimeout(check, 5000);
+    } catch (error) {
+      message.textContent =
+        error instanceof Error ? error.message : 'Nie udało się odczytać statusu.';
+    } finally {
+      refresh.disabled = false;
+    }
+  }
+  refresh.addEventListener('click', () => {
+    attempts = 0;
+    void check();
+  });
+  document.addEventListener(
+    'astro:before-swap',
+    () => {
+      stopped = true;
+      clearTimeout(timer);
+    },
+    { once: true },
+  );
+  void check();
+</script>

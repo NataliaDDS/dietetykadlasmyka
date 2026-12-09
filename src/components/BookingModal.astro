@@ -153,7 +153,7 @@ const dayNames = settings.days
             </button>
             <div class="booking-fields-grid">
               <label class="field">
-                Imię
+                Imię i nazwisko
                 <input name="name" required maxlength="80" autocomplete="name" />
               </label>
               <label class="field">
@@ -178,10 +178,27 @@ const dayNames = settings.days
                 . Imię i e-mail zostaną zapisane w Kalendarzu Google.
               </span>
             </label>
+            <label class="field booking-consent" data-booking-terms>
+              <input name="termsAccepted" type="checkbox" required />
+              <span>
+                Akceptuję{' '}
+                <a href="/regulamin" target="_blank" rel="noreferrer">
+                  regulamin
+                </a>{' '}
+                świadczenia usług.
+              </span>
+            </label>
+            <p class="booking-payment-help" data-booking-payment-help>
+              Termin zablokujemy na 20 minut. Wizyta zostanie potwierdzona po otrzymaniu płatności.
+              Przejdziesz do bezpiecznej płatności TPay.
+            </p>
             <button class="btn" type="submit" data-booking-submit>
-              Zarezerwuj termin <span aria-hidden="true">↗</span>
+              Rezerwuję i płacę
             </button>
             <p class="booking-feedback" data-booking-feedback role="status" aria-live="polite"></p>
+            <a class="text-link" data-booking-payment-status hidden>
+              Sprawdź status tej rezerwacji →
+            </a>
           </form>
 
           <div class="booking-result" data-booking-result role="status" tabindex="-1" hidden>
@@ -207,6 +224,12 @@ const dayNames = settings.days
 </dialog>
 
 <style is:global>
+  .booking-payment-help {
+    margin: 12px 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--color-booking-muted);
+  }
   .booking-header {
     grid-column: 1 / -1;
     display: flex;
@@ -917,12 +940,25 @@ const dayNames = settings.days
   let lastTrigger: HTMLElement | null = null;
   let availabilityRequest = 0;
   let selectedService: keyof typeof pricedBookingServices | 'intro' = 'pregnancy';
+  let submitting = false;
+  const paymentStatus = dialog?.querySelector<HTMLAnchorElement>('[data-booking-payment-status]');
   const groupSelect = dialog?.querySelector<HTMLSelectElement>('[data-booking-group]');
   const serviceSummary = () =>
     selectedService === 'intro'
       ? `Bezpłatna rozmowa wstępna · ${bookingConfig.introMinutes ?? 15} min · 0 zł`
       : `${pricedBookingServices[selectedService].label} · ${pricedBookingServices[selectedService].durationMinutes} min · ${pricedBookingServices[selectedService].price} zł`;
   function updateService() {
+    const paid = selectedService !== 'intro';
+    const terms = dialog?.querySelector<HTMLElement>('[data-booking-terms]');
+    const termsInput = dialog?.querySelector<HTMLInputElement>('[name="termsAccepted"]');
+    const help = dialog?.querySelector<HTMLElement>('[data-booking-payment-help]');
+    if (terms) terms.hidden = !paid;
+    if (termsInput) termsInput.required = paid;
+    if (help) help.hidden = !paid;
+    if (submitButton)
+      submitButton.textContent = paid
+        ? `Rezerwuję i płacę ${pricedBookingServices[selectedService as keyof typeof pricedBookingServices].price} zł`
+        : 'Zarezerwuj bezpłatną rozmowę';
     const summary = dialog?.querySelector<HTMLElement>('[data-service-summary]');
     if (summary) summary.textContent = serviceSummary();
     chosenTime = null;
@@ -1088,6 +1124,7 @@ const dayNames = settings.days
   });
 
   dialog?.addEventListener('click', (event) => {
+    if (submitting) return;
     if (!(event.target instanceof Element)) return;
     if (event.target.closest('[data-booking-close]')) {
       dialog.close();
@@ -1153,6 +1190,7 @@ const dayNames = settings.days
 
   bookingForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (submitting) return;
     if (
       !bookingForm.reportValidity() ||
       !chosenDateKey ||
@@ -1162,24 +1200,57 @@ const dayNames = settings.days
     )
       return;
     submitButton.disabled = true;
-    bookingFeedback.textContent = 'Rezerwuję termin…';
+    submitting = true;
+    dialog
+      ?.querySelectorAll<HTMLElement>('.booking-service-picker, .calendar-pane')
+      .forEach((el) => {
+        el.inert = true;
+      });
+    bookingFeedback.textContent =
+      selectedService === 'intro' ? 'Rezerwuję termin…' : 'Przygotowuję płatność…';
     bookingFeedback.setAttribute('role', 'status');
     const formData = new FormData(bookingForm);
     try {
+      const payload = {
+        date: chosenDateKey,
+        time: chosenTime,
+        name: formData.get('name'),
+        email: formData.get('email'),
+        privacyAccepted: formData.get('privacyAccepted') === 'on',
+        termsAccepted: formData.get('termsAccepted') === 'on',
+        service: selectedService,
+      };
+      const fingerprint = Array.from(
+        new Uint8Array(
+          await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(payload))),
+        ),
+      )
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+      const storageKey = `booking-payment:${fingerprint}`;
+      let accessToken = sessionStorage.getItem(storageKey);
+      if (!accessToken) {
+        accessToken = Array.from(crypto.getRandomValues(new Uint8Array(32)))
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('');
+        sessionStorage.setItem(storageKey, accessToken);
+      }
+      if (paymentStatus) paymentStatus.href = `/rezerwacja/status?token=${accessToken}`;
       const response = await fetch('/api/booking', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          date: chosenDateKey,
-          time: chosenTime,
-          name: formData.get('name'),
-          email: formData.get('email'),
-          privacyAccepted: formData.get('privacyAccepted') === 'on',
-          service: selectedService,
-        }),
+        body: JSON.stringify({ ...payload, accessToken }),
       });
-      const result = (await response.json()) as { error?: string; confirmationEmailSent?: boolean };
+      const result = (await response.json()) as {
+        error?: string;
+        confirmationEmailSent?: boolean;
+        redirect?: string;
+      };
       if (!response.ok) throw new Error(result.error || 'Nie udało się zarezerwować terminu.');
+      if (result.redirect) {
+        window.location.assign(result.redirect);
+        return;
+      }
       bookingForm.hidden = true;
       if (timeSection) timeSection.hidden = true;
       bookingFeedback.textContent = '';
@@ -1192,6 +1263,7 @@ const dayNames = settings.days
         bookingResult.focus();
       }
     } catch (error) {
+      if (paymentStatus?.getAttribute('href')) paymentStatus.hidden = false;
       bookingFeedback.textContent =
         error instanceof Error ? error.message : 'Nie udało się zarezerwować terminu.';
       bookingFeedback.setAttribute('role', 'alert');
@@ -1199,6 +1271,12 @@ const dayNames = settings.days
         await loadTimes(chosenDateKey);
       }
     } finally {
+      submitting = false;
+      dialog
+        ?.querySelectorAll<HTMLElement>('.booking-service-picker, .calendar-pane')
+        .forEach((el) => {
+          el.inert = false;
+        });
       submitButton.disabled = false;
     }
   });
@@ -1207,5 +1285,8 @@ const dayNames = settings.days
     resetBooking();
     lastTrigger?.focus();
     lastTrigger = null;
+  });
+  dialog?.addEventListener('cancel', (event) => {
+    if (submitting) event.preventDefault();
   });
 </script>

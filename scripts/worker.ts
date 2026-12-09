@@ -1,4 +1,5 @@
 import { processOutbox } from '../src/lib/server/email';
+import { processBookingPayments } from '../src/lib/server/booking-payments';
 let running = true;
 process.on('SIGINT', () => {
   running = false;
@@ -8,6 +9,7 @@ process.on('SIGTERM', () => {
 });
 while (running) {
   try {
+    await processBookingPayments();
     await processOutbox();
   } catch {
     console.error('Outbox unavailable. Retrying in 15 seconds.');

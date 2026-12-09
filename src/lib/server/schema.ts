@@ -25,6 +25,33 @@ export const googleOAuthRecords = mysqlTable('google_oauth_records', {
   payload: text('payload').notNull(),
 });
 
+export const bookingPaymentLocks = mysqlTable('booking_payment_locks', {
+  id: short('id').primaryKey(),
+});
+export const bookingPayments = mysqlTable('booking_payments', {
+  id: id(),
+  accessHash: char('access_hash', { length: 64 }).notNull().unique(),
+  requestHash: char('request_hash', { length: 64 }).notNull(),
+  reference: short('reference').notNull().unique(),
+  name: short('name').notNull(),
+  email: short('email', 254).notNull(),
+  service: short('service').notNull(),
+  label: text('label').notNull(),
+  total: int('total').notNull(),
+  date: short('date', 10).notNull(),
+  time: short('time', 5).notNull(),
+  timeZone: short('time_zone').notNull(),
+  startAt: timestamp('start_at', { mode: 'date' }).notNull(),
+  endAt: timestamp('end_at', { mode: 'date' }).notNull(),
+  bufferMinutes: int('buffer_minutes').notNull(),
+  expiresAt: timestamp('expires_at', { mode: 'date' }).notNull(),
+  status: short('status').notNull(),
+  paymentTitle: short('payment_title').unique(),
+  paymentUrl: text('payment_url'),
+  consents: json('consents').notNull(),
+  createdAt: created(),
+});
+
 export const customers = mysqlTable('customers', {
   id: id(), email: short('email').notNull().unique(), name: short('name').notNull(), createdAt: created(),
 });

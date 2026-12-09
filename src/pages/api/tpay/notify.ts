@@ -6,6 +6,7 @@ import { processSanityOutbox } from '../../../lib/server/sanity-shop-jobs';
 import { processOutbox } from '../../../lib/server/email';
 import { HttpError } from '../../../lib/server/security';
 import { usesSanityOrders } from '../../../lib/server/shop-storage';
+import { confirmBookingTpay } from '../../../lib/server/booking-payments';
 
 export const POST: APIRoute = async ({ request }) => {
   const reply = (text: string, status: number) =>
@@ -38,6 +39,11 @@ export const POST: APIRoute = async ({ request }) => {
     const body = Buffer.concat(chunks).toString('utf8');
     await verifyTpaySignature(body, request.headers.get('x-jws-signature'));
     const notification = parseTpayNotification(body);
+    if (notification.orderId.startsWith('booking.')) {
+      await confirmBookingTpay(notification);
+      // Acknowledge the durable payment state promptly; the worker handles Google and SMTP.
+      return reply('TRUE', 200);
+    }
     if (usesSanityOrders()) await sanityConfirmTpay(notification);
     else await confirmTpay(notification);
     // Durable outbox remains retryable by the worker if SMTP is temporarily unavailable.

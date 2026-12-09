@@ -54,11 +54,12 @@ export async function createTpayTransaction(input: {
   name: string;
   email: string;
   accessToken: string;
+  purpose?: 'booking';
 }) {
   if (!Number.isSafeInteger(input.total) || input.total <= 0 || !siteUrl().startsWith('https://'))
     throw failure();
   const bearer = await accessToken();
-  const returnUrl = `${siteUrl()}/zamowienie/sukces?token=${encodeURIComponent(input.accessToken)}`;
+  const returnUrl = `${siteUrl()}/${input.purpose === 'booking' ? 'rezerwacja/status' : 'zamowienie/sukces'}?token=${encodeURIComponent(input.accessToken)}`;
   // Never retry this POST: a timeout can mean the transaction was created.
   const response = await fetch(`${apiBase()}/transactions`, {
     method: 'POST',
@@ -72,7 +73,7 @@ export async function createTpayTransaction(input: {
     },
     body: JSON.stringify({
       amount: input.total / 100,
-      description: 'Zakup e-booka — Dietetyka dla Smyka',
+      description: input.purpose === 'booking' ? 'Konsultacja online — Dietetyka dla Smyka' : 'Zakup e-booka — Dietetyka dla Smyka',
       hiddenDescription: input.orderId,
       payer: { name: input.name, email: input.email },
       callbacks: {
@@ -190,7 +191,7 @@ export function parseTpayNotification(body: string) {
     (get('tr_currency') && get('tr_currency') !== 'PLN') ||
     get('tr_error') !== 'none' ||
     !['true', 'chargeback'].includes(get('tr_status')) ||
-    !/^order\.[a-f0-9]{64}$/.test(get('tr_crc')) ||
+    !/^(?:order|booking)\.[a-f0-9]{64}$/.test(get('tr_crc')) ||
     !get('tr_id')
   )
     throw new HttpError(400, 'Nieprawidłowe potwierdzenie Tpay.');

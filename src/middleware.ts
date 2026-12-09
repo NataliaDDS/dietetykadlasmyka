@@ -31,7 +31,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     response.headers.append('Vary', 'Cookie');
   } else if (context.url.pathname.startsWith('/_astro/')) {
     response.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
-  } else if (/^\/(admin|api|pobierz|zamowienie)/.test(context.url.pathname)) {
+  } else if (/^\/(admin|api|pobierz|zamowienie|rezerwacja)/.test(context.url.pathname)) {
     response.headers.set('Cache-Control', 'no-store');
   } else {
     response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');

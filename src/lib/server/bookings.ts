@@ -201,7 +201,7 @@ function validDateKey(dateKey: string) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === dateKey;
 }
 
-function candidateSlots(
+export function candidateSlots(
   dateKey: string,
   settings: BookingSettings,
   durationMinutes = settings.durationMinutes,
@@ -257,6 +257,10 @@ export async function availableBookingTimes(
     new Date(start.getTime() - buffer),
     new Date(end.getTime() + buffer),
   );
+  if (env('BOOKING_PAYMENTS_ENABLED') === 'true') {
+    const { bookingPaymentBusy } = await import('./booking-payments');
+    busy.push(...await bookingPaymentBusy());
+  }
   return {
     date: dateKey,
     times: slots

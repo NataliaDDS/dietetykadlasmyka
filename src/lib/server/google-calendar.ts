@@ -207,6 +207,17 @@ export async function createGoogleEvent(input: {
   });
 }
 
+export async function getGoogleEvent(id: string) {
+  const { calendarId } = await config();
+  try {
+    return await request(`calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(id)}`);
+  } catch (error) {
+    if (error instanceof GoogleCalendarError && error.status === 404) return null;
+    if (error instanceof GoogleCalendarError && error.status === 410) return { status: 'cancelled' };
+    throw error;
+  }
+}
+
 export async function deleteGoogleEvent(id: string) {
   const settings = await config();
   const { calendarId } = settings;

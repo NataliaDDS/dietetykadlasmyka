@@ -40,6 +40,7 @@ function notification(overrides = {}) {
 }
 it('validates merchant, checksum, environment, currency and strict amounts', () => {
   expect(parseTpayNotification(notification()).amount).toBe(1000);
+  expect(parseTpayNotification(notification({ tr_crc: `booking.${'b'.repeat(64)}` })).orderId).toBe(`booking.${'b'.repeat(64)}`);
   for (const changes of [
     { id: '999' },
     { test_mode: '1' },
@@ -104,7 +105,7 @@ it('verifies a real RSA signature and certificate chain and rejects a tampered b
   ).toString('base64url');
   await expect(verifyTpaySignature(body, `${invalidHeader}..${signature}`)).rejects.toThrow();
 });
-it('registers the server amount and notification URL and never retries a failed POST', async () => {
+it.each([undefined, 'booking'] as const)('registers the server amount and callbacks for %s without retrying a failed POST', async (purpose) => {
   const fetcher = vi
     .fn()
     .mockResolvedValueOnce(Response.json({ access_token: 'bearer', token_type: 'Bearer' }))
@@ -117,6 +118,7 @@ it('registers the server amount and notification URL and never retries a failed 
       name: 'Test',
       email: 'test@example.test',
       accessToken: 'access',
+      purpose,
     }),
   ).rejects.toThrow();
   expect(fetcher).toHaveBeenCalledTimes(2);
@@ -124,4 +126,5 @@ it('registers the server amount and notification URL and never retries a failed 
   expect(body.amount).toBe(12.34);
   expect(body.hiddenDescription).toBe('order.test');
   expect(body.callbacks.notification.url).toBe('https://shop.example.test/api/tpay/notify');
+  expect(body.callbacks.payerUrls.success).toBe(`https://shop.example.test/${purpose === 'booking' ? 'rezerwacja/status' : 'zamowienie/sukces'}?token=access`);
 });

@@ -15,6 +15,13 @@
       "when": 1796827886578,
       "tag": "0001_steep_sabretooth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1796831112334,
+      "tag": "0002_real_trauma",
+      "breakpoints": true
     }
   ]
 }

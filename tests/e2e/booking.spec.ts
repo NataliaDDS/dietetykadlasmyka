@@ -31,7 +31,7 @@ for (const width of [1440, 390]) {
     expect(bounds!.y).toBeGreaterThanOrEqual(0);
     expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(768);
     if (width > 1100) {
-      expect(await dialog.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+      expect(await dialog.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
     }
     await expect(dialog.locator('iframe')).toHaveCount(0);
     await dialog.locator('[data-booking-group]').selectOption('parents');
@@ -63,3 +63,54 @@ for (const width of [1440, 390]) {
     expect(googleRequests).toBe(0);
   });
 }
+
+test('paid consultation redirects to status and waits for verified payment', async ({ page }) => {
+  await page.route('**/api/booking/availability?*', (route) =>
+    route.fulfill({ json: { times: ['09:00'] } }),
+  );
+  let submitted: Record<string, unknown> | undefined;
+  await page.route('**/api/booking', async (route) => {
+    submitted = route.request().postDataJSON();
+    await route.fulfill({
+      status: 201,
+      json: { redirect: `/rezerwacja/status?token=${submitted!.accessToken}` },
+    });
+  });
+  let status = 'pending';
+  await page.route('**/api/booking/status?*', (route) =>
+    route.fulfill({
+      json: {
+        id: 'test-booking',
+        status,
+        label: 'Dla rodziców — jednorazowa konsultacja',
+        total: 20000,
+        date: '2030-01-10',
+        time: '09:00',
+        timeZone: 'Europe/Warsaw',
+        expiresAt: new Date(Date.now() + 1200000).toISOString(),
+        paymentUrl: null,
+      },
+    }),
+  );
+  await page.goto('/');
+  const reject = page.locator('[data-cookie-reject]');
+  if (await reject.isVisible()) await reject.click();
+  await page.locator('[data-booking-open]:visible').first().click();
+  const dialog = page.locator('.booking-dialog');
+  await dialog.locator('[data-booking-group]').selectOption('parents');
+  await dialog.locator('[data-date]:not(:disabled)').first().click();
+  await dialog.locator('[data-time]').first().click();
+  await dialog.locator('[name=name]').fill('Anna');
+  await dialog.locator('[name=email]').fill('anna@example.test');
+  await dialog.locator('[name=privacyAccepted]').check();
+  await dialog.locator('[name=termsAccepted]').check();
+  await expect(dialog.locator('[data-booking-submit]')).toHaveText('Rezerwuję i płacę 200 zł');
+  await dialog.locator('[data-booking-submit]').click();
+  await expect(page).toHaveURL(/\/rezerwacja\/status\?token=[a-f0-9]{64}/);
+  expect(submitted).toMatchObject({ service: 'parents', termsAccepted: true });
+  expect(submitted).not.toHaveProperty('total');
+  await expect(page.locator('[data-payment-message]')).toContainText('wstępnie zablokowany');
+  status = 'confirmed';
+  await page.locator('[data-payment-refresh]').click();
+  await expect(page.locator('[data-payment-message]')).toContainText('Wizyta jest potwierdzona');
+});
