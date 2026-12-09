@@ -237,7 +237,7 @@ const dayNames = settings.days
     justify-content: space-between;
     gap: 20px;
     padding: 0 8px 22px;
-    border-bottom: 1px solid var(--color-booking-divider);
+    border-bottom: 1px solid #594c4a;
   }
   .booking-header .eyebrow {
     margin-bottom: 8px;
@@ -340,8 +340,6 @@ const dayNames = settings.days
       border-inline: 1px solid var(--color-booking-divider);
     }
     .booking-dialog .booking-details {
-      border-radius: 16px;
-      background: var(--color-booking-surface);
       align-self: start;
       max-height: 100%;
     }
@@ -800,7 +798,8 @@ const dayNames = settings.days
       overscroll-behavior: contain;
       scrollbar-width: thin;
       scrollbar-color: var(--color-booking-accent) var(--color-booking-surface);
-      padding: 4px 8px;
+      border-right: 1px solid #cbcbcb30;
+      padding: .25em 2.5em 0 .5em;
       scroll-padding-block: 8px;
     }
     .booking-service-picker h2 {
