@@ -1121,7 +1121,17 @@ const dayNames = settings.days
     if (!dialog || dialog.open) return;
     lastTrigger = trigger;
     resetBooking();
-    selectGroup(trigger.dataset.bookingGroup || 'pregnancy');
+    const requestedService = trigger.dataset.bookingService;
+    if (requestedService && Object.hasOwn(pricedBookingServices, requestedService)) {
+      const key = requestedService as keyof typeof pricedBookingServices;
+      selectGroup(pricedBookingServices[key].group);
+      const radio = dialog.querySelector<HTMLInputElement>(`input[name="bookingService"][value="${key}"]`);
+      if (radio) radio.checked = true;
+      selectedService = key;
+      updateService();
+    } else {
+      selectGroup(trigger.dataset.bookingGroup || 'pregnancy');
+    }
     dialog.showModal();
     groupSelect?.focus();
   });

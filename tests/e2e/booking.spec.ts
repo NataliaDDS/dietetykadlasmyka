@@ -1,5 +1,21 @@
 import { expect, test } from '@playwright/test';
 
+test('pricing variants open the matching booking service', async ({ page }) => {
+  await page.goto('/oferta');
+  const reject = page.locator('[data-cookie-reject]');
+  if (await reject.isVisible()) await reject.click();
+  const dialog = page.locator('.booking-dialog');
+  for (const service of ['pregnancy', 'pregnancy_meal', 'pregnancy_package', 'parents', 'parents_meal', 'adults', 'adults_meal', 'adults_package']) {
+    const trigger = page.locator(`[data-booking-service="${service}"]`).first();
+    await trigger.locator('strong').click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(`input[name="bookingService"][value="${service}"]`)).toBeChecked();
+    await expect(dialog.locator('[data-booking-group]')).toHaveValue(service.split('_')[0]!);
+    await dialog.locator('[data-booking-close]').click();
+    await expect(trigger).toBeFocused();
+  }
+});
+
 for (const width of [1440, 390]) {
   test(`Custom booking stays compact without Google embed at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 768 });
