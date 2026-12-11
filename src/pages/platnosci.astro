@@ -1,6 +1,9 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import PortableText from '../components/PortableText.astro';
+import { contentPage } from '../lib/catalog';
 import { cashOnDeliveryAvailable, onlinePaymentsAvailable } from '../lib/server/payment-readiness';
+const page = await contentPage('platnosci');
 const cod = cashOnDeliveryAvailable();
 const online = onlinePaymentsAvailable();
 ---
@@ -8,8 +11,11 @@ const online = onlinePaymentsAvailable();
 <Layout title="Sposoby płatności">
   <section class="container section">
     <p class="eyebrow">Zakupy bez niespodzianek</p>
-    <h1>Sposoby płatności.</h1>
-    <div class="payment-content">
+    <h1>{page?.title || 'Sposoby płatności.'}</h1>
+    {page?.content?.length ? (
+      <PortableText blocks={page.content} />
+    ) : (
+      <div class="payment-content">
       <section class="card">
         <h2>Płatności online Tpay</h2>
         <p>
@@ -76,7 +82,8 @@ const online = onlinePaymentsAvailable();
           </a>
         </p>
       </section>
-    </div>
+      </div>
+    )}
   </section>
 </Layout>
 <style>

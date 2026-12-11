@@ -62,7 +62,7 @@ export async function contentPage(
     '*[_type=="page" && slug.current==$slug][0]',
     { slug },
   );
-  if (page) {
+  if (page?.content?.length) {
     return {
       ...page,
       content: page.content.map((block) => ({
