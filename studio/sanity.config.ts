@@ -578,7 +578,7 @@ export default defineConfig({
               .documentTypeListItems()
               .filter(
                 (item) =>
-                  !['product', 'blogPost', 'homepage', 'bookingSettings'].includes(
+                  !['product', 'blogPost', 'category', 'homepage', 'bookingSettings'].includes(
                     item.getId() || '',
                   ),
               ),

@@ -27,6 +27,14 @@ it('applies minimum notice and treats an empty schedule as closed', async () => 
   mocks.read.mockResolvedValue({ ...bookingDefaults, weeklySlots: [] });
   expect((await availableBookingTimes('2030-01-14')).times).toEqual([]);
 });
+it('treats a specifically blocked date as closed', async () => {
+  mocks.read.mockResolvedValue({
+    ...bookingDefaults,
+    noticeHours: 0,
+    blockedDates: ['2030-01-07'],
+  });
+  expect((await availableBookingTimes('2030-01-07')).times).toEqual([]);
+});
 it('leaves a buffer around Google events and rechecks it on submission', async () => {
   mocks.read.mockResolvedValue({ ...bookingDefaults, noticeHours: 0, bufferMinutes: 15, weeklySlots: [{day: 1, start: '09:00', end: '12:00'}] });
   mocks.busy.mockResolvedValue([{start: Date.parse('2030-01-07T07:00:00Z'), end: Date.parse('2030-01-07T08:00:00Z')}]);

@@ -90,5 +90,14 @@ export const bookingSettingsType = defineType({
         },
       ],
     }),
+    defineField({
+      name: 'blockedDates',
+      title: 'Dni wyłączone',
+      description: 'Zaznacz konkretne daty, w które nie przyjmujesz rezerwacji.',
+      type: 'array',
+      of: [{type: 'date'}],
+      options: {dateFormat: 'DD-MM-YYYY'},
+      validation: (rule) => rule.unique().max(365),
+    }),
   ],
 })

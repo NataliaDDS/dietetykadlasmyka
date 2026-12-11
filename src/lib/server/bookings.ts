@@ -16,6 +16,7 @@ export type BookingSettings = {
   horizonDays: number;
   days: number[];
   weeklySlots?: { day: number; start: string; end: string }[];
+  blockedDates?: string[];
   introMinutes?: number;
   bufferMinutes?: number;
 };
@@ -104,6 +105,10 @@ export const bookingConfigurationSchema = z.object({
   consultationMinutes: z.number().int().min(15).max(240),
   introMinutes: z.number().int().min(5).max(120),
   bufferMinutes: z.number().int().min(0).max(120),
+  blockedDates: z
+    .array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(validDateKey))
+    .max(365)
+    .default([]),
   weeklySlots: z
     .array(
       z
@@ -133,6 +138,7 @@ export async function loadBookingSettings(): Promise<BookingSettings> {
     noticeHours: config.noticeHours,
     horizonDays: config.horizonDays,
     bufferMinutes: config.bufferMinutes,
+    blockedDates: config.blockedDates,
     weeklySlots: config.weeklySlots,
   };
 }
@@ -211,6 +217,7 @@ export function candidateSlots(
   const day = date.getUTCDay() || 7;
   const today = dateKeyInZone(new Date(), settings.timeZone);
   if (
+    settings.blockedDates?.includes(dateKey) ||
     !settings.days.includes(day) ||
     dateKey < today ||
     dateKey > addDays(today, settings.horizonDays)

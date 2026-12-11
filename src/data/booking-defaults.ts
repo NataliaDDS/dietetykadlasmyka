@@ -5,6 +5,7 @@ export const bookingDefaults = {
   consultationMinutes: 60,
   introMinutes: 15,
   bufferMinutes: 0,
+  blockedDates: [],
   weeklySlots: [1, 2, 3, 4, 5].map((day) => ({
     _key: `day-${day}`,
     _type: 'availabilityWindow',
