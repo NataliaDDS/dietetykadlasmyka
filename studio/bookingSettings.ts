@@ -1,6 +1,12 @@
 import {defineField, defineType} from 'sanity'
 import {bookingDefaults} from '../src/data/booking-defaults'
 
+const serviceGroups = [
+  {title: 'Kobiety w ciąży', value: 'pregnancy'},
+  {title: 'Dzieci i rodzice', value: 'parents'},
+  {title: 'Osoby dorosłe', value: 'adults'},
+]
+
 const numberField = (name: string, title: string, min: number, max: number, description?: string) =>
   defineField({
     name,
@@ -98,6 +104,41 @@ export const bookingSettingsType = defineType({
       of: [{type: 'date'}],
       options: {dateFormat: 'DD-MM-YYYY'},
       validation: (rule) => rule.unique().max(365),
+    }),
+    defineField({
+      name: 'services',
+      title: 'Usługi i ceny rezerwacji',
+      description: 'Te wartości są używane w formularzu rezerwacji, kalendarzu i płatnościach.',
+      type: 'array',
+      validation: (rule) => rule.required().min(1).max(20),
+      of: [
+        {
+          name: 'bookingService',
+          type: 'object',
+          fields: [
+            defineField({name: 'key', title: 'Klucz techniczny', type: 'string', readOnly: true}),
+            defineField({
+              name: 'group',
+              title: 'Grupa',
+              type: 'string',
+              options: {list: serviceGroups},
+              validation: (rule) => rule.required(),
+            }),
+            defineField({name: 'title', title: 'Nazwa usługi', type: 'string', validation: (rule) => rule.required()}),
+            defineField({name: 'detail', title: 'Opis usługi', type: 'string'}),
+            defineField({name: 'durationMinutes', title: 'Czas (minuty)', type: 'number', validation: (rule) => rule.required().integer().min(5).max(240)}),
+            defineField({name: 'price', title: 'Cena (zł)', type: 'number', validation: (rule) => rule.required().min(0)}),
+            defineField({name: 'active', title: 'Aktywna w rezerwacji', type: 'boolean', initialValue: true}),
+          ],
+          preview: {
+            select: {title: 'title', group: 'group', price: 'price', active: 'active'},
+            prepare: ({title, group, price, active}) => ({
+              title: `${active === false ? 'Wyłączona · ' : ''}${title || 'Usługa'}`,
+              subtitle: `${serviceGroups.find((item) => item.value === group)?.title || group || 'Bez grupy'} · ${price ?? 0} zł`,
+            }),
+          },
+        },
+      ],
     }),
   ],
 })

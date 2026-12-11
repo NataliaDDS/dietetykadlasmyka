@@ -73,3 +73,9 @@ export const pricedBookingServices = {
     price: 860,
   },
 } as const;
+
+export const bookingServiceDefaults = Object.entries(pricedBookingServices).map(([key, service]) => ({
+  key,
+  ...service,
+  active: true,
+}))

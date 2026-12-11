@@ -6,7 +6,7 @@ import { bookingPayments as records, bookingPaymentLocks } from './schema';
 import {
   bookingInputSchema,
   bookingDuration,
-  bookingServices,
+  configuredBookingServices,
   candidateSlots,
   loadBookingSettings,
 } from './bookings';
@@ -69,7 +69,9 @@ const statusPath = (access: string) => `/rezerwacja/status?token=${encodeURIComp
 export async function startBookingCheckout(input: z.infer<typeof bookingCheckoutSchema>) {
   if (env('BOOKING_PAYMENTS_ENABLED') !== 'true')
     throw new HttpError(503, 'Rezerwacje z płatnością nie są jeszcze dostępne.');
-  const service = bookingServices[input.service];
+  const settings = await loadBookingSettings();
+  const service = configuredBookingServices(settings)[input.service];
+  if (!service) throw new HttpError(400, 'Wybrana usługa nie jest już dostępna.');
   const total = 'price' in service ? service.price * 100 : 0;
   if (input.service === 'consultation') throw new HttpError(400, 'Wybierz usługę z cennika.');
   if (total && !onlinePaymentsAvailable())
@@ -101,7 +103,6 @@ export async function startBookingCheckout(input: z.infer<typeof bookingCheckout
         );
       return existing;
     }
-    const settings = await loadBookingSettings();
     const duration = bookingDuration(input.service, settings);
     const slot = candidateSlots(input.date, settings, duration).find(
       (item) => item.time === input.time,

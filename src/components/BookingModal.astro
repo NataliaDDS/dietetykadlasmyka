@@ -1,8 +1,9 @@
 ---
 import { loadBookingSettings } from '../lib/server/bookings';
-import { bookingGroups, pricedBookingServices } from '../data/booking-services';
+import { bookingGroups } from '../data/booking-services';
 
 const settings = await loadBookingSettings();
+const services = settings.services?.filter((service) => service.active !== false) ?? [];
 const dayNames = settings.days
   .map((day) =>
     new Intl.DateTimeFormat('pl-PL', { weekday: 'long', timeZone: 'UTC' }).format(
@@ -53,13 +54,13 @@ const dayNames = settings.days
           </label>
           <fieldset class="booking-service-options">
             <legend>Wybierz wariant</legend>
-            {Object.entries(pricedBookingServices).map(([key, service]) => (
+            {services.map((service) => (
               <label data-service-group={service.group} hidden={service.group !== 'pregnancy'}>
                 <input
                   type="radio"
                   name="bookingService"
-                  value={key}
-                  checked={key === 'pregnancy'}
+                  value={service.key}
+                  checked={service.key === services[0]?.key}
                 />
                 <span>
                   <strong>{service.title}</strong>
@@ -914,7 +915,6 @@ const dayNames = settings.days
 </style>
 
 <script>
-  import { pricedBookingServices } from '../data/booking-services';
   const dialog = document.querySelector<HTMLDialogElement>('.booking-dialog');
   const dayGrid = dialog?.querySelector<HTMLElement>('[data-calendar-days]');
   const monthLabel = dialog?.querySelector<HTMLElement>('[data-month-label]');
@@ -935,6 +935,16 @@ const dayNames = settings.days
     noticeHours: number;
     horizonDays: number;
     days: number[];
+    services: Array<{
+      key: string;
+      group: string;
+      label: string;
+      title: string;
+      detail: string;
+      durationMinutes: number;
+      price: number;
+      active: boolean;
+    }>;
   };
   let monthOffset = 0;
   let chosenDate: Date | null = null;
@@ -942,14 +952,15 @@ const dayNames = settings.days
   let chosenTime: string | null = null;
   let lastTrigger: HTMLElement | null = null;
   let availabilityRequest = 0;
-  let selectedService: keyof typeof pricedBookingServices | 'intro' = 'pregnancy';
+  const serviceMap = new Map(bookingConfig.services.map((service) => [service.key, service]));
+  let selectedService = bookingConfig.services[0]?.key || 'intro';
   let submitting = false;
   const paymentStatus = dialog?.querySelector<HTMLAnchorElement>('[data-booking-payment-status]');
   const groupSelect = dialog?.querySelector<HTMLSelectElement>('[data-booking-group]');
   const serviceSummary = () =>
     selectedService === 'intro'
       ? `Bezpłatna rozmowa wstępna · ${bookingConfig.introMinutes ?? 15} min · 0 zł`
-      : `${pricedBookingServices[selectedService].label} · ${pricedBookingServices[selectedService].durationMinutes} min · ${pricedBookingServices[selectedService].price} zł`;
+      : `${serviceMap.get(selectedService)?.label || 'Wybrana usługa'} · ${serviceMap.get(selectedService)?.durationMinutes || 0} min · ${serviceMap.get(selectedService)?.price || 0} zł`;
   function updateService() {
     const paid = selectedService !== 'intro';
     const terms = dialog?.querySelector<HTMLElement>('[data-booking-terms]');
@@ -960,7 +971,7 @@ const dayNames = settings.days
     if (help) help.hidden = !paid;
     if (submitButton)
       submitButton.textContent = paid
-        ? `Rezerwuję i płacę ${pricedBookingServices[selectedService as keyof typeof pricedBookingServices].price} zł`
+        ? `Rezerwuję i płacę ${serviceMap.get(selectedService)?.price || 0} zł`
         : 'Zarezerwuj bezpłatną rozmowę';
     const summary = dialog?.querySelector<HTMLElement>('[data-service-summary]');
     if (summary) summary.textContent = serviceSummary();
@@ -981,7 +992,7 @@ const dayNames = settings.days
     );
     if (first) {
       first.checked = true;
-      selectedService = first.value as typeof selectedService;
+      selectedService = first.value;
     }
     updateService();
   }
@@ -1122,9 +1133,9 @@ const dayNames = settings.days
     lastTrigger = trigger;
     resetBooking();
     const requestedService = trigger.dataset.bookingService;
-    if (requestedService && Object.hasOwn(pricedBookingServices, requestedService)) {
-      const key = requestedService as keyof typeof pricedBookingServices;
-      selectGroup(pricedBookingServices[key].group);
+    if (requestedService && serviceMap.has(requestedService)) {
+      const key = requestedService;
+      selectGroup(serviceMap.get(key)!.group);
       const radio = dialog.querySelector<HTMLInputElement>(`input[name="bookingService"][value="${key}"]`);
       if (radio) radio.checked = true;
       selectedService = key;

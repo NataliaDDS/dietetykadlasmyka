@@ -5,7 +5,18 @@ import { createGoogleEvent, getGoogleBusy, GoogleCalendarError } from './google-
 import { HttpError } from './security';
 import { readBookingConfiguration } from './booking-config-store';
 import { sendBookingConfirmation } from './booking-email';
-import { pricedBookingServices } from '../../data/booking-services';
+import { bookingServiceDefaults, bookingGroups, pricedBookingServices } from '../../data/booking-services';
+
+export type BookingServiceConfig = {
+  key: string;
+  group: keyof typeof bookingGroups;
+  label: string;
+  title: string;
+  detail: string;
+  durationMinutes: number;
+  price: number;
+  active: boolean;
+};
 
 export type BookingSettings = {
   timeZone: string;
@@ -19,6 +30,7 @@ export type BookingSettings = {
   blockedDates?: string[];
   introMinutes?: number;
   bufferMinutes?: number;
+  services?: BookingServiceConfig[];
 };
 
 export const bookingServices = {
@@ -28,10 +40,34 @@ export const bookingServices = {
 } as const;
 export type BookingService = keyof typeof bookingServices;
 
+export function configuredBookingServices(settings: BookingSettings) {
+  const configured = settings.services?.filter((service) => service.active !== false) ?? [];
+  if (!settings.services) return bookingServices;
+  return {
+    ...bookingServices,
+    ...Object.fromEntries(
+      configured.map((service) => [
+        service.key,
+        {
+          label: service.label,
+          title: service.title,
+          detail: service.detail,
+          durationMinutes: service.durationMinutes,
+          price: service.price,
+        },
+      ]),
+    ),
+  } as typeof bookingServices;
+}
+
+function configuredService(settings: BookingSettings, service: BookingService) {
+  return configuredBookingServices(settings)[service];
+}
+
 export function bookingDuration(service: BookingService, settings: BookingSettings) {
   if (service === 'intro') return settings.introMinutes ?? 15;
   if (service === 'consultation') return settings.durationMinutes;
-  return bookingServices[service].durationMinutes;
+  return configuredService(settings, service).durationMinutes;
 }
 
 function parseTime(value: string) {
@@ -95,6 +131,10 @@ export function bookingSettings(): BookingSettings {
     noticeHours,
     horizonDays,
     days: [...new Set(days)],
+    services: bookingServiceDefaults.map((service) => ({
+      ...service,
+      label: `${bookingGroups[service.group as keyof typeof bookingGroups]} — ${service.title}`,
+    })),
   };
 }
 
@@ -121,6 +161,20 @@ export const bookingConfigurationSchema = z.object({
         .refine((window) => window.end > window.start),
     )
     .max(35),
+  services: z
+    .array(
+      z.object({
+        key: z.string().min(1),
+        group: z.enum(['pregnancy', 'parents', 'adults']),
+        title: z.string().min(1),
+        detail: z.string().optional().default(''),
+        durationMinutes: z.number().int().min(5).max(240),
+        price: z.number().min(0),
+        active: z.boolean().optional().default(true),
+      }),
+    )
+    .max(20)
+    .nullish(),
 });
 
 export async function loadBookingSettings(): Promise<BookingSettings> {
@@ -141,6 +195,11 @@ export async function loadBookingSettings(): Promise<BookingSettings> {
     bufferMinutes: config.bufferMinutes,
     blockedDates: config.blockedDates,
     weeklySlots: config.weeklySlots,
+    services: (config.services?.length ? config.services : bookingServiceDefaults).map((service) => ({
+      ...service,
+      active: service.active !== false,
+      label: `${bookingGroups[service.group as keyof typeof bookingGroups]} — ${service.title}`,
+    })),
   };
 }
 
@@ -305,7 +364,8 @@ export const bookingInputSchema = z.object({
 
 export async function createBooking(input: z.infer<typeof bookingInputSchema>) {
   const settings = await loadBookingSettings();
-  const service = bookingServices[input.service];
+  const service = configuredBookingServices(settings)[input.service];
+  if (!service) throw new HttpError(400, 'Wybrana usługa nie jest już dostępna.');
   const duration = bookingDuration(input.service, settings);
   const slot = candidateSlots(input.date, settings, duration).find(
     (candidate) => candidate.time === input.time,
