@@ -44,7 +44,8 @@ export function configuredBookingServices(settings: BookingSettings) {
   const configured = settings.services?.filter((service) => service.active !== false) ?? [];
   if (!settings.services) return bookingServices;
   return {
-    ...bookingServices,
+    consultation: bookingServices.consultation,
+    intro: bookingServices.intro,
     ...Object.fromEntries(
       configured.map((service) => [
         service.key,

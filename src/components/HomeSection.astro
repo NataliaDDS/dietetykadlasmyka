@@ -5,7 +5,7 @@ import homepageDetails from '../data/homepage-details.json';
 import { homepageDefaults } from '../data/homepage-defaults';
 import {stegaClean} from '@sanity/client/stega';
 import {homepageField} from '../lib/homepage-editing';
-import {configuredBookingServices, loadBookingSettings} from '../lib/server/bookings';
+import {bookingGroupForCard, bookingKeyForOffer, bookingKeyForPackage} from '../lib/booking-service-key';
 interface Props {
   section: Section;
   products: Product[];
@@ -17,41 +17,12 @@ const preview = Boolean(Astro.locals.homepagePreview);
 const field = (name: string) => homepageField(preview, home._id, `sections[_key==${JSON.stringify(section._key || section.key)}].${name}`);
 const defaults = homepageDetails.sections[section.key as keyof typeof homepageDetails.sections];
 const s: Section = { ...homepageDefaults.sections.find(item => item.key === section.key), ...section };
-const bookingGroup = (title = '') => /ciąż/i.test(stegaClean(title)) ? 'pregnancy' : /rodzic|dzieci/i.test(stegaClean(title)) ? 'parents' : 'adults';
-const bookingServices = s.key === 'categories'
-  ? configuredBookingServices(await loadBookingSettings())
-  : null;
 // Replace the previous published copy as well as local defaults, without changing custom CMS copy.
 if (s.key === 'newsletter') {
   if (stegaClean(s.title || '') === 'Darmowa porcja wiedzy o zdrowiu i jedzeniu bez zbędnych restrykcji') s.title = homepageDetails.sections.newsletter.title;
   if (stegaClean(s.body || '') === 'Darmowa porcja wiedzy, która pomoże Ci lepiej zadbać o zdrowie, wyniki badań i relację z jedzeniem.') s.body = homepageDetails.sections.newsletter.body;
 }
 if (s.key === 'testimonials' && stegaClean(s.subtitle || '') === 'Materiały edukacyjne') s.subtitle = 'NA CO DZIEŃ';
-if (s.key === 'categories') s.cards = s.cards?.map(card => {
-  const group = bookingGroup(card.title);
-  const offerFor = (offer: NonNullable<typeof card.offers>[number]) => {
-    const key = `${group}${/jadłospis/i.test(stegaClean(offer.title || '')) ? '_meal' : ''}`;
-    const service = bookingServices?.[key as keyof typeof bookingServices];
-    return service && 'price' in service
-      ? {...offer, title: service.title, detail: service.detail, price: `${service.price} zł`}
-      : service
-        ? null
-        : offer;
-  };
-  const packageKey = `${group}_package` as keyof typeof bookingServices;
-  const packageService = bookingServices?.[packageKey] as
-    | {title: string; price: number}
-    | undefined;
-  return {
-    ...card,
-    offers: card.offers?.map(offerFor).filter((offer): offer is NonNullable<typeof offer> => Boolean(offer)),
-    ...(packageService && 'price' in packageService
-      ? {packageTitle: packageService.title, packagePrice: `${packageService.price} zł`}
-      : packageService
-        ? {packageTitle: undefined, packagePrice: undefined}
-        : {}),
-  };
-});
 const defaultAbout = homepageDefaults.sections.find((section) => section.key === 'about')!;
 
 ---
@@ -166,7 +137,9 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
       </div>
     )}
     <div class="category-grid" data-sanity={field('cards')}>
-      {(s.cards ?? []).map(card => (
+      {(s.cards ?? []).map((card, cardIndex) => {
+        const group = bookingGroupForCard(cardIndex, stegaClean(card.title || ''));
+        return (
         <article class:list={['card category-card', { 'dark-card': card.dark }]} data-reveal>
           <div class="category-card-heading">
             <p class="eyebrow">{card.subtitle}</p>
@@ -174,12 +147,12 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
             <p class="category-description">{card.body}</p>
           </div>
           <div class="category-offers">
-            {card.offers?.map(offer => <button type="button" class="category-offer" data-booking-open data-booking-service={`${bookingGroup(card.title)}${/jadłospis/i.test(stegaClean(offer.title || '')) ? '_meal' : ''}`} aria-haspopup="dialog">
+            {card.offers?.map((offer, offerIndex) => <button type="button" class="category-offer" data-booking-open data-booking-service={bookingKeyForOffer(group, offerIndex)} aria-haspopup="dialog">
               <span><strong>{offer.title}</strong><small>{offer.detail}</small></span>
               <b>{offer.price}</b>
             </button>)}
             {card.packageTitle && <div class="category-package">
-              <button type="button" class="category-package-heading" data-booking-open data-booking-service={`${bookingGroup(card.title)}_package`} aria-haspopup="dialog"><strong>{card.packageTitle}</strong><b>{card.packagePrice}</b></button>
+              <button type="button" class="category-package-heading" data-booking-open data-booking-service={bookingKeyForPackage(group)} aria-haspopup="dialog"><strong>{card.packageTitle}</strong><b>{card.packagePrice}</b></button>
               <ul>{card.packageItems?.map(item => <li>{item}</li>)}</ul>
             </div>}
             {card.linkHref && <div class="category-package">
@@ -187,9 +160,10 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
               <p class="muted mt-3">Kompletny przewodnik</p>
             </div>}
           </div>
-          <button type="button" class="text-link category-cta" data-booking-open data-booking-group={bookingGroup(card.title)}>{card.buttonLabel} <span>→</span></button>
+          <button type="button" class="text-link category-cta" data-booking-open data-booking-group={group}>{card.buttonLabel} <span>→</span></button>
         </article>
-      ))}
+        );
+      })}
     </div>
   </section>
 )}

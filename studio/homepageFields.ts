@@ -15,7 +15,7 @@ export const homepageSectionFields = [
   defineField({ name: 'items', title: 'Punkty / pytania i odpowiedzi', type: 'array', hidden: only(['philosophy', 'faq']), of: [{ type: 'object', name: 'sectionItem', fields: [text('title', 'Tytuł / pytanie'), multiline('body', 'Opis / odpowiedź')] }] }),
   defineField({ name: 'cards', title: 'Karty oferty', type: 'array', hidden: only(['categories']), of: [{ type: 'object', name: 'offerCard', fields: [
     text('subtitle', 'Etykieta'), text('title', 'Tytuł'), multiline('body', 'Opis'), defineField({ name: 'dark', title: 'Ciemna karta', type: 'boolean' }),
-    defineField({ name: 'offers', title: 'Pozycje i ceny', type: 'array', of: [{ type: 'object', name: 'offerRow', fields: [text('title', 'Nazwa'), text('detail', 'Szczegóły'), text('price', 'Cena wyświetlana, np. 300 zł')] }] }),
+    defineField({ name: 'offers', title: 'Pozycje i ceny', description: 'Nazwa, opis i cena są używane również w formularzu rezerwacji.', type: 'array', of: [{ type: 'object', name: 'offerRow', fields: [text('title', 'Nazwa'), text('detail', 'Szczegóły'), text('price', 'Cena wyświetlana, np. 300 zł')] }] }),
     text('packageTitle', 'Nazwa pakietu'), text('packagePrice', 'Cena pakietu'), strings('packageItems', 'Co zawiera pakiet'),
     text('linkLabel', 'Tekst dodatkowego linku'), text('linkHref', 'Adres dodatkowego linku'), text('buttonLabel', 'Tekst przycisku rezerwacji'),
   ] }] }),
