@@ -17,6 +17,7 @@ const preview = Boolean(Astro.locals.homepagePreview);
 const field = (name: string) => homepageField(preview, home._id, `sections[_key==${JSON.stringify(section._key || section.key)}].${name}`);
 const defaults = homepageDetails.sections[section.key as keyof typeof homepageDetails.sections];
 const s: Section = { ...homepageDefaults.sections.find(item => item.key === section.key), ...section };
+const bookingGroup = (title = '') => /ciąż/i.test(stegaClean(title)) ? 'pregnancy' : /rodzic|dzieci/i.test(stegaClean(title)) ? 'parents' : 'adults';
 const bookingServices = s.key === 'categories'
   ? configuredBookingServices(await loadBookingSettings())
   : null;
@@ -52,7 +53,6 @@ if (s.key === 'categories') s.cards = s.cards?.map(card => {
   };
 });
 const defaultAbout = homepageDefaults.sections.find((section) => section.key === 'about')!;
-const bookingGroup = (title = '') => /ciąż/i.test(stegaClean(title)) ? 'pregnancy' : /rodzic|dzieci/i.test(stegaClean(title)) ? 'parents' : 'adults';
 
 ---
 

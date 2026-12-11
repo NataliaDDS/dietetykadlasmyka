@@ -4,12 +4,15 @@ import { storefrontStock } from './server/storefront-stock';
 import { demoProducts, demoPosts } from '../data/demo';
 import { privacyPolicy } from '../data/privacy-policy';
 import { termsOfService } from '../data/terms-of-service';
+import { externalProductLinks } from './external-products';
 import type { Product, HomeContent, SiteSettings, Post, Block } from './types';
 const projection = `_id,name,"slug":slug.current,sku,description,content,shortDescription,"image":images[0].asset->url + "?auto=format&w=900&fit=max", "images":images[].asset->url,price,compareAtPrice,productType,"category":category->name,featured,active,stock,weight,"digitalFileUrl":digitalFile.asset->url,taxRate,seoTitle,seoDescription,demo`;
+const externalProductSlugs = Object.keys(externalProductLinks);
 export async function products(fresh = false): Promise<Product[]> {
   if (isDemo()) return demoProducts;
   const catalog = await getSanityClient(fresh).fetch<Product[]>(
-    `*[_type=="product" && active==true && productType=="digital"] | order(featured desc,name asc){${projection}}`,
+    `*[_type=="product" && active==true && (productType=="digital" || (productType=="physical" && slug.current in $externalProductSlugs))] | order(featured desc,name asc){${projection}}`,
+    { externalProductSlugs },
   );
   return fresh ? catalog : storefrontStock(catalog);
 }
