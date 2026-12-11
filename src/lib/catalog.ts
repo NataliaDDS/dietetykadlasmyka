@@ -9,7 +9,7 @@ const projection = `_id,name,"slug":slug.current,sku,description,content,shortDe
 export async function products(fresh = false): Promise<Product[]> {
   if (isDemo()) return demoProducts;
   const catalog = await getSanityClient(fresh).fetch<Product[]>(
-    `*[_type=="product" && active==true] | order(featured desc,name asc){${projection}}`,
+    `*[_type=="product" && active==true && productType=="digital"] | order(featured desc,name asc){${projection}}`,
   );
   return fresh ? catalog : storefrontStock(catalog);
 }

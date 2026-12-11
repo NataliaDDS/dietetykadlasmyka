@@ -89,7 +89,6 @@ export function OrdersTool() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [inventory, setInventory] = useState<{id: string; name: string; sku: string; stock: number}[] | null>(null)
   const revision = useRef(0)
 
   const api = useCallback(
@@ -157,15 +156,6 @@ export function OrdersTool() {
     }
   }
 
-  async function loadInventory() {
-    setBusy(true)
-    setError('')
-    try {
-      setInventory((await api<{products: NonNullable<typeof inventory>}>('inventory')).products)
-    } catch (error) { setError((error as Error).message) }
-    finally { setBusy(false) }
-  }
-
   async function action(action: string, extra = {}) {
     if (!detail) return
     const confirmations: Record<string, string> = {
@@ -212,35 +202,10 @@ export function OrdersTool() {
         <div>
           <p className="so-eyebrow">Dietetyka dla Smyka · sklep</p>
           <h1>Zamówienia</h1>
-          <p>Obsługa płatności, przesyłek i produktów cyfrowych.</p>
+          <p>Obsługa płatności i dostępu do ebooków.</p>
         </div>
         <span className="so-muted">{currentUser?.name || currentUser?.email}</span>
       </header>
-      <details className="so-card" onToggle={(event) => {
-        if (event.currentTarget.open && !inventory) void loadInventory()
-      }}>
-        <summary>Magazyn produktów fizycznych</summary>
-        {inventory?.map((product) => <form className="so-filters" key={product.id} onSubmit={async (event) => {
-          event.preventDefault()
-          const form = event.currentTarget
-          const delta = Number(new FormData(form).get('delta'))
-          setBusy(true)
-          setError('')
-          try {
-            await api('inventory', {productId: product.id, delta})
-            form.reset()
-            await loadInventory()
-          } catch (error) { setError((error as Error).message) }
-          finally { setBusy(false) }
-        }}>
-          <label>{product.name} ({product.sku}) — dostępne: {product.stock}
-            <input name="delta" type="number" min={-10000} max={10000} step={1} required placeholder="Dodaj lub odejmij sztuki" />
-          </label>
-          <button disabled={busy}>Zmień stan</button>
-        </form>)}
-        {inventory?.length === 0 && <p>Brak produktów fizycznych.</p>}
-        <button disabled={busy} onClick={() => void loadInventory()}>Odśwież magazyn</button>
-      </details>
       {error && (
         <p role="alert" className="so-error">
           {error}
@@ -298,10 +263,6 @@ export function OrdersTool() {
               </div>
               <div className="so-columns">
                 <section className="so-card">
-                  <h3>Dostawa</h3>
-                  <p>Dostawa: {detail.order.shippingMethod || 'Nie dotyczy'}</p>
-                </section>
-                <section className="so-card">
                   <h3>Płatność</h3>
                   <p>
                     <span className="so-badge">{label(detail.order.status)}</span>
@@ -310,7 +271,7 @@ export function OrdersTool() {
                   <strong className="so-total">
                     {money(detail.order.total, detail.order.currency)}
                   </strong>
-                  <p>W tym dostawa: {money(detail.order.shipping)}</p>
+                  <p>Produkt cyfrowy · bez dostawy</p>
                 </section>
               </div>
               <section className="so-card">
@@ -332,7 +293,7 @@ export function OrdersTool() {
                             {item.name}
                             <small>
                               {item.sku} ·{' '}
-                              {item.type === 'digital' ? 'Produkt cyfrowy' : 'Produkt fizyczny'}
+                              Ebook · PDF
                             </small>
                           </td>
                           <td>{item.quantity}</td>
@@ -355,15 +316,7 @@ export function OrdersTool() {
                       Wyślij nowe linki do e-booków
                     </button>
                   )}
-                  {detail.order.status === 'pending' &&
-                    detail.payment?.status === 'cod_pending' && (
-                      <button disabled={busy || loading} onClick={() => void action('confirm-cod')}>
-                        Potwierdź odbiór pobrania
-                      </button>
-                    )}
-                  {detail.order.status === 'pending' &&
-                    (detail.payment?.status !== 'cod_pending' ||
-                      detail.shipment?.status === 'preparing') && (
+                  {detail.order.status === 'pending' && (
                       <button
                         className="so-danger"
                         disabled={busy || loading}
@@ -371,55 +324,9 @@ export function OrdersTool() {
                       >
                         Anuluj zamówienie
                       </button>
-                    )}
+                  )}
                 </div>
               </section>
-              {detail.shipment && (
-                <section className="so-card">
-                  <h3>Przesyłka</h3>
-                  <form
-                    key={`${detail.order.id}:${detail.shipment.status}:${detail.shipment.tracking}`}
-                    className="so-shipment"
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      void action('shipment', Object.fromEntries(new FormData(e.currentTarget)))
-                    }}
-                  >
-                    <label>
-                      Status
-                      <select name="status" defaultValue={detail.shipment.status}>
-                        {['preparing', 'shipped', 'delivered'].map((s) => (
-                          <option key={s} value={s}>
-                            {label(s)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Numer przesyłki
-                      <input
-                        name="tracking"
-                        maxLength={150}
-                        defaultValue={detail.shipment.tracking || ''}
-                      />
-                    </label>
-                    <button
-                      className="so-primary"
-                      disabled={
-                        busy ||
-                        loading ||
-                        !(
-                          detail.order.status === 'paid' ||
-                          (detail.order.status === 'pending' &&
-                            detail.payment?.status === 'cod_pending')
-                        )
-                      }
-                    >
-                      Zapisz i powiadom klienta
-                    </button>
-                  </form>
-                </section>
-              )}
               {!!detail.entitlements.length && (
                 <section className="so-card">
                   <h3>Dostęp do e-booków</h3>

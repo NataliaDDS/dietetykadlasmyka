@@ -62,7 +62,7 @@ export const demoProducts: Product[] = names
     taxRate: i < 3 ? 5 : 23,
     demo: true,
   }))
-  .filter((product) => product.slug !== 'zdrowe-pieczywo-na-co-dzien');
+  .filter((product) => product.productType === 'digital' && product.slug !== 'zdrowe-pieczywo-na-co-dzien');
 demoProducts.push({
   _id: 'demo-14',
   name: 'Spersonalizowana Paczka Przepisów',

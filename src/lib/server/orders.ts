@@ -13,11 +13,9 @@ import { cashOnDeliveryAvailable, onlinePaymentsAvailable } from './payment-read
 import { createTpayTransaction, validTpayPaymentUrl, type TpayNotification } from './tpay';
 
 const tpayReference = (orderId: string) => `order.${hash(orderId)}`;
-export function salesReady(paymentMethod: CheckoutInput['paymentMethod'] = 'tpay') {
+export function salesReady(_paymentMethod: CheckoutInput['paymentMethod'] = 'tpay') {
   if (isDemo()) throw new HttpError(503, 'Sklep nie przyjmuje jeszcze zamówień.');
-  if (paymentMethod === 'cod' && !cashOnDeliveryAvailable())
-    throw new HttpError(503, 'Płatność za pobraniem nie jest obecnie dostępna.');
-  if (paymentMethod !== 'cod' && !onlinePaymentsAvailable())
+  if (!onlinePaymentsAvailable())
     throw new HttpError(503, 'Sklep nie przyjmuje jeszcze zamówień.');
   required('DATABASE_URL');
   required('SMTP_HOST');

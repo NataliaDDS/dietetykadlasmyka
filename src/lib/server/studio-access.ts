@@ -4,10 +4,12 @@ import { HttpError } from './security';
 // Only this API accepts requests from Studio. Storefront cookie authentication
 // and its same-origin policy remain separate.
 export function studioOrigin(request: Request) {
+  const canonicalStudioOrigin = 'https://dietetyka-dla-smyka.sanity.studio';
   const allowed = env('SANITY_STUDIO_ORIGINS', '')
     .split(',')
     .map((value) => value.trim())
     .filter(Boolean);
+  allowed.push(canonicalStudioOrigin);
   if (env('APP_ENV') !== 'production') allowed.push('http://localhost:3333');
   const origin = request.headers.get('origin');
   if (!origin || !allowed.includes(origin))
