@@ -1,15 +1,194 @@
 ---
 import Layout from '../layouts/Layout.astro';
+
 Astro.response.status = 404;
 ---
 
 <Layout title="Nie znaleziono strony" noindex>
-  <section class="section container">
-    <p class="eyebrow">404</p>
-    <h1>Ta strona chwilowo nie jest dostępna.</h1>
-    <p class="intro muted">Sprawdź adres lub wróć na stronę główną i znajdź najlepszy sposób, aby zacząć wspierać swoje zdrowie.</p>
-    <a class="btn mt-8" href="/">
-      Wróć na stronę główną →
-    </a>
+  <section class="not-found container" aria-labelledby="not-found-title">
+    <div class="not-found__content">
+      <p class="eyebrow">Błąd 404</p>
+      <h1 id="not-found-title">Wygląda na to, że ta strona zniknęła.</h1>
+      <p class="not-found__intro">
+        Adres może być nieaktualny albo strona została przeniesiona. Wróć do początku i znajdź coś,
+        co pomoże Ci zadbać o zdrowie całej rodziny.
+      </p>
+      <div class="not-found__actions">
+        <a class="btn" href="/">Wróć na stronę główną <span aria-hidden="true">→</span></a>
+        <a class="btn btn-outline" href="/ebooki">Zobacz ebooki</a>
+      </div>
+    </div>
+
+    <div class="not-found__visual" aria-hidden="true">
+      <span class="not-found__number">404</span>
+      <span class="not-found__orbit not-found__orbit--one"></span>
+      <span class="not-found__orbit not-found__orbit--two"></span>
+      <span class="not-found__leaf not-found__leaf--one"></span>
+      <span class="not-found__leaf not-found__leaf--two"></span>
+    </div>
   </section>
 </Layout>
+
+<style>
+  .not-found {
+    min-height: min(720px, calc(100vh - 180px));
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(360px, 1.1fr);
+    align-items: center;
+    gap: clamp(2.5rem, 8vw, 8rem);
+    padding-top: clamp(4rem, 9vw, 8rem);
+    padding-bottom: clamp(5rem, 10vw, 9rem);
+  }
+
+  .not-found__content {
+    position: relative;
+    z-index: 1;
+    max-width: 560px;
+  }
+
+  .not-found h1 {
+    max-width: 620px;
+    margin: 0.55rem 0 1.25rem;
+    font-size: clamp(3rem, 5.5vw, 5.75rem);
+    line-height: 0.96;
+    letter-spacing: -0.045em;
+  }
+
+  .not-found__intro {
+    max-width: 470px;
+    margin: 0;
+    color: var(--color-muted);
+    font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+    line-height: 1.65;
+  }
+
+  .not-found__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    margin-top: 2rem;
+  }
+
+  .not-found__visual {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    min-height: clamp(300px, 38vw, 520px);
+    overflow: hidden;
+    border-radius: 48% 52% 43% 57% / 52% 43% 57% 48%;
+    background: var(--color-surface-hero);
+    box-shadow: 0 24px 70px color-mix(in srgb, var(--color-ink) 12%, transparent);
+    transform: rotate(2deg);
+  }
+
+  .not-found__visual::before {
+    position: absolute;
+    inset: 12%;
+    z-index: -1;
+    border: 1px solid color-mix(in srgb, var(--color-action) 38%, transparent);
+    border-radius: 50%;
+    content: '';
+  }
+
+  .not-found__number {
+    color: var(--color-action);
+    font-family: var(--font-serif);
+    font-size: clamp(8rem, 20vw, 16rem);
+    font-weight: 500;
+    line-height: 0.8;
+    letter-spacing: -0.1em;
+    transform: rotate(-2deg) translateX(-0.05em);
+  }
+
+  .not-found__orbit {
+    position: absolute;
+    border: 1px solid color-mix(in srgb, var(--color-ink) 25%, transparent);
+    border-radius: 50%;
+  }
+
+  .not-found__orbit--one {
+    width: 64%;
+    aspect-ratio: 1;
+    transform: rotate(35deg) scaleY(0.35);
+  }
+
+  .not-found__orbit--two {
+    width: 88%;
+    aspect-ratio: 1;
+    transform: rotate(-28deg) scaleY(0.22);
+  }
+
+  .not-found__leaf {
+    position: absolute;
+    width: clamp(2rem, 4vw, 3.5rem);
+    aspect-ratio: 0.65;
+    border: 1px solid var(--color-action);
+    border-radius: 100% 0 100% 0;
+    opacity: 0.85;
+  }
+
+  .not-found__leaf::after {
+    position: absolute;
+    top: 8%;
+    left: 50%;
+    width: 1px;
+    height: 85%;
+    background: var(--color-action);
+    content: '';
+    transform: rotate(34deg);
+    transform-origin: top;
+  }
+
+  .not-found__leaf--one {
+    top: 17%;
+    right: 18%;
+    transform: rotate(34deg);
+  }
+
+  .not-found__leaf--two {
+    bottom: 17%;
+    left: 16%;
+    transform: rotate(-118deg) scale(0.75);
+  }
+
+  @media (max-width: 780px) {
+    .not-found {
+      min-height: auto;
+      grid-template-columns: 1fr;
+      gap: 3rem;
+      padding-top: 3.5rem;
+    }
+
+    .not-found__visual {
+      min-height: min(78vw, 390px);
+      width: min(100%, 520px);
+      justify-self: center;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .not-found h1 {
+      font-size: clamp(2.75rem, 13vw, 4rem);
+    }
+
+    .not-found__actions {
+      align-items: stretch;
+      flex-direction: column;
+    }
+
+    .not-found__actions .btn {
+      justify-content: center;
+      text-align: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .not-found__visual,
+    .not-found__number,
+    .not-found__leaf--one,
+    .not-found__leaf--two {
+      transform: none;
+    }
+  }
+</style>
