@@ -5,7 +5,6 @@ import HomepageVisualEditing from '../components/HomepageVisualEditing.astro';
 import Footer from '../components/Footer.astro';
 import BookingModal from '../components/BookingModal.astro';
 import CookieConsent from '../components/CookieConsent.astro';
-import ThemePicker from '../components/ThemePicker.astro';
 import '../styles/themes.css';
 import { ClientRouter } from 'astro:transitions';
 import { settings } from '../lib/catalog';
@@ -164,7 +163,6 @@ const org = {
       <slot />
     </main>
     <Footer settings={{ ...config, companyName: business.name, address: business.address, email: business.email }} />
-    <ThemePicker />
     <BookingModal />
     {!preview && <CookieConsent />}
     {preview && <HomepageVisualEditing />}
