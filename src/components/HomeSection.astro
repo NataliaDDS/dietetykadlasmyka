@@ -1099,6 +1099,7 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
   .photo-carousel {
     display: flex;
     width: 100%;
+    justify-content: center;
     gap: 20px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
@@ -1147,9 +1148,10 @@ const defaultAbout = homepageDefaults.sections.find((section) => section.key ===
     }
     .photo-carousel {
       gap: 12px;
+      justify-content: flex-start;
     }
     .photo-slide {
-      flex-basis: min(78vw, 360px);
+      flex-basis: 100%;
     }
   }
   details {
