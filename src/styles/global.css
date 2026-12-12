@@ -217,8 +217,9 @@ img {
   opacity: 0.65;
 }
 .intro {
-  max-width: 540px;
+  max-width: 640px;
   margin-top: 24px;
+  margin-bottom: 10px
 }
 .intro p + p {
   margin-top: 16px;
@@ -267,7 +268,7 @@ img {
 .split {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: clamp(40px, 8vw, 120px);
+  gap: clamp(40px, 5vw, 80px);
 }
 .section-heading {
   display: flex;
