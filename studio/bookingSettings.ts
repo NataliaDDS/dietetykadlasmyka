@@ -21,7 +21,7 @@ export const bookingSettingsType = defineType({
       'Minimalne wyprzedzenie rezerwacji (godziny)',
       0,
       720,
-      '120 godzin = 5 dni. Dotyczy obu rodzajów rozmowy.',
+      'Wpisz liczbę godzin, np. 120 = 5 dni, 240 = 10 dni. Dotyczy wszystkich rezerwacji.',
     ),
     numberField(
       'bufferMinutes',
